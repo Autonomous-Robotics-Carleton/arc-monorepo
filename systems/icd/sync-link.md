@@ -1,7 +1,7 @@
 # ICD-sync-link
 
 - **Revision:** B (2026-10-26). The message catalogue is in [`sync-link.xml`](sync-link.xml), version 3 (MAVLink 2, ADR-0031); code is generated from it by `tools/gen-interfaces.sh`.
-- **Status:** Message set reviewed 2026-10-26 by the owner of both sides (#73). Open: who the sync MCU accepts messages from (open issue 6).
+- **Status:** Message set reviewed 2026-10-26 by the owner of both sides (#73). Open: who the sync MCU accepts messages from (open issue 6), and what it commands when drive commands stop but the heartbeat continues (open issue 8).
 - **Side A:** sync MCU firmware (`firmware/sync-mcu/`, the `sync_link` module; E-30) (owner: Shrikar Vempati, until reassigned)
 - **Side B:** the sync bridge on the Orin (`ros/src/arc_backend_car/`, the car backend of the car interface; ADR-0028) (owner: Shrikar Vempati, until reassigned)
 - **Traces to:** SYS-04, SYS-07, SYS-19, SYS-22, SYS-23, SYS-24, SYS-29, SYS-32, ADR-0021, ADR-0024, ADR-0028, ADR-0031, ADR-0034
@@ -18,6 +18,8 @@ Everything that passes between the sync MCU and the Orin, apart from time synchr
 | Datagram size | ≤ one Ethernet frame (no IP fragmentation) |
 | Encoding | MAVLink 2 with our own message set (ADR-0031) |
 | MAVLink IDs | System 1; component 1 the sync MCU, 2 the Orin bridge (set 2026-10-26, #73). The motor controllers are components 11–14 on their own links (ICD-controller-telemetry) |
+
+- Linux hands 32768–60999 to outgoing connections, which includes 52001. The Orin reserves it (`net.ipv4.ip_local_reserved_ports = 52001`) so no other process can take the port before the bridge binds it.
 
 ## Every message carries
 
@@ -61,3 +63,4 @@ Commands are "latest wins": a dropped command is replaced by the next one, never
 5. ~~Owners on both sides~~ **Set (2026-10-25):** Shrikar Vempati on both sides until reassigned.
 6. Who the sync MCU accepts messages from. The link shares the car's switch (E-06) with the service port (E-09), so a laptop plugged in there can send to UDP 52000: drive commands, envelope settings and operator heartbeats, which would keep the watchdog (SYS-04) fed while the laptop is the one commanding. Nothing here restricts the sender yet. Options include accepting only the Orin's address, MAVLink 2 message signing, or a network the service port can't reach; none is chosen. Whatever is chosen guards SYS-04 and SYS-22, so it is a safety function: its own tests and a second reviewer. **Deferred (2026-10-25):** decided before the car is assembled; until then nothing restricts the sender.
 7. ~~Waiting for re-arm~~ **Set (2026-10-26, #73), the question ADR-0052 left to the re-arm message:** the watchdog state has one. `ARC_WATCHDOG_NO_HEARTBEAT` while no heartbeats arrive, braking or held stopped (also from power-on); `ARC_WATCHDOG_NOT_ARMED` once they arrive and until the operator re-arms; `ARC_WATCHDOG_OK` when armed. The sync MCU accepts `ARC_REARM` only in `NOT_ARMED` with the latch `ARC_LATCH_RESET`, and the ground station offers the re-arm on the same condition.
+8. What the sync MCU commands when `ARC_DRIVE_COMMAND` stops but the heartbeat continues (hold the last command, or ramp to a stop). Nothing specifies it yet; the 500 Hz stream makes the loss detectable within a few milliseconds.
