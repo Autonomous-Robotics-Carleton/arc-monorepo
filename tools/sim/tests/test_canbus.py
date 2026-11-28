@@ -79,6 +79,18 @@ class CommandTimeout(unittest.TestCase):
         self.assertEqual(self.ctl["FL"].auto_state, 2)
         self.assertEqual(self.ctl["FL"].target_erpm, 0.0)
 
+    def test_each_timeout_is_counted(self):
+        feed(self.bus, frame(3, 0, 5000), 0)
+        self.bus.tick(100 * MS)
+        self.assertEqual(self.bus.timeouts[0], 0)
+        self.bus.tick(200 * MS)
+        self.bus.tick(300 * MS)  # still the same timeout
+        self.assertEqual(self.bus.timeouts[0], 1)
+        feed(self.bus, frame(3, 0, 5000), 310 * MS)
+        self.bus.tick(500 * MS)
+        self.assertEqual(self.bus.timeouts, [2, 0, 0, 0])
+        self.assertIn(" timeouts=2 ", self.bus.report()[0])
+
     def test_commands_clear_the_timeout(self):
         feed(self.bus, frame(3, 0, 5000), 0)
         self.bus.tick(200 * MS)

@@ -76,25 +76,33 @@ run "FR reports a fault"          fault-fr.json           4 'any-corner stop: FR
 run "RL command timeout"          command-timeout-rl.json 4 'any-corner stop: RL command timeout' 'any-corner stop: (FL|FR|RR)'
 run "RR e-stop"                   estop-rr.json           4 'any-corner stop: RR e-stop'        'any-corner stop: (FL|FR|RL)'
 
-# with the fake Orin: heartbeat, commands and envelope over the sync link (watchdog 2 = BRAKING).
+# with the fake Orin: heartbeat, commands and envelope over the sync link. ARC_SAFETY_STATE (ICD-sync-link v3):
+# watchdog 0 = OK, 1 = NOT_ARMED, 2 = NO_HEARTBEAT; latch 0 = LATCHED, 3 = RESET; latch_cause 3 = CORNER.
 # The firmware boots latched (ADR-0039), so each of these starts with the reset: the e-stop
 # held from 0 to 3 s (T is 2.4 s; the margin covers a laptop's real-time lag), the power-on
 # checks, and the operator's re-arm at 3.4 s.
 bus_line='^bus (FL|FR|RL|RR):'
-# every corner's SET_RPM stream (4 frames per tick, 500 Hz) never goes quiet; no brake
-run "Orin drives, inside the envelope"  orin-driving.json         7 'safety: driving.*speed=2000 mm/s accel=1000 mm/s2 steer=100 mrad' 'heartbeat lost|controller stop|clamped' 'ARC_SAFETY_STATE.*watchdog=0' "4:$bus_line.* rpm=[0-9]{3,} brake=0 .*max_gap_ms=([0-9]|[1-3][0-9]|4[0-9])\\."
+# "The bus stays alive": no controller runs out its 150 ms command timeout (ADR-0035), so
+# timeouts=0 and every gap under 150 ms. The firmware sends every 2 ms, but a laptop running
+# both sides in real time can stall either one for tens of ms (54-64 ms seen, 2026-11-06), so
+# a tighter limit here fails on host load, not on the firmware. The send period itself is the
+# unit tests' to check, as with the 5 ms and 20 ms limits.
+# every corner's SET_RPM stream (4 frames per tick, 500 Hz) keeps its controller from timing out; no brake
+run "Orin drives, inside the envelope"  orin-driving.json         7 'safety: driving.*speed=2000 mm/s accel=1000 mm/s2 steer=100 mrad' 'heartbeat lost|controller stop|clamped' 'ARC_SAFETY_STATE.*watchdog=0' "4:$bus_line.* rpm=[0-9]{3,} brake=0 timeouts=0 .*max_gap_ms=([0-9]|[1-9][0-9]|1[0-4][0-9])\\."
 run "Orin command rate is measured"  orin-driving.json         8 'command rate: (4[5-9][0-9]|5[0-4][0-9]) Hz' 'command rate: [0-9]+ Hz, expected' 'ARC_SAFETY_STATE'
 run "Orin commands beyond the envelope" orin-clamp.json           7 'safety: driving \[clamped to the envelope\] speed=3000 mm/s accel=5000 mm/s2 steer=400 mrad' 'heartbeat lost|controller stop' 'max_speed=3 max_accel=5 max_steer=0.4'
-# the heartbeat is lost at 4.8 s, the watchdog (500 ms here) trips, all four get brake frames.
+# the heartbeat is lost at 4.8 s, the watchdog (500 ms here) trips, all four get brake frames;
+# the watchdog goes OK -> NO_HEARTBEAT, then NOT_ARMED when the heartbeat resumes at 5.8 s.
 # The window is wide (5.1 to 5.5 s): a real-time run on a laptop lags and catches up by
 # +-100 ms over 8 s; the unit tests check the timeout to the millisecond
-run "heartbeat stops at 4.8 s"          orin-heartbeat-loss.json  8 'safety: heartbeat lost: braking \[brake\]' 're-armed after' 'watchdog=2' "4:$bus_line.* brake=[1-9][0-9]* first_brake_ms=(5[1-4][0-9][0-9])\\."
+run "heartbeat stops at 4.8 s"          orin-heartbeat-loss.json  8 'safety: heartbeat lost: braking \[brake\]' 're-armed after' 'watchdog sequence: (.* )?0 2 1$' "4:$bus_line.* brake=[1-9][0-9]* .*first_brake_ms=(5[1-4][0-9][0-9])\\."
 # ADR-0052: a re-arm while the heartbeat is lost is refused; once it's back, a re-arm drives again
 run "re-arm after a heartbeat stop"     orin-heartbeat-rearm.json 8 're-armed after a heartbeat stop' '' 'watchdog=0'
 # commands stop but the heartbeat goes on: a zero command, and the bus stays alive
-run "commands stop, heartbeat goes on"  orin-command-stop.json    8 'safety: no fresh command' 'heartbeat lost|\[brake\]' 'watchdog=0' "4:$bus_line.* current=[0-9]{3,} .* brake=0 .*max_gap_ms=([0-9]|[1-3][0-9]|4[0-9])\\."
-# a corner fault at 4.8 s: all four corners get brake frames within 60 ms (SYS-25 wants 20 ms: a laptop can't hold it)
-run "FR fault while the Orin drives"    orin-driving-fault-fr.json 8 'safety: controller stop: braking \[brake\]' '' 'watchdog=0' "4:$bus_line.* brake=[1-9][0-9]* first_brake_ms=(48[0-5][0-9])\\."
+run "commands stop, heartbeat goes on"  orin-command-stop.json    8 'safety: no fresh command' 'heartbeat lost|\[brake\]' 'watchdog=0' "4:$bus_line.* current=[0-9]{3,} .* brake=0 timeouts=0 .*max_gap_ms=([0-9]|[1-9][0-9]|1[0-4][0-9])\\."
+# a corner fault at 4.8 s: all four corners get brake frames within 60 ms (SYS-25 wants 20 ms: a laptop can't hold it);
+# the fault latches (cause CORNER) and disarms the car, so it ends NOT_ARMED
+run "FR fault while the Orin drives"    orin-driving-fault-fr.json 8 'safety: controller stop: braking \[brake\]' '' 'last ARC_SAFETY_STATE: watchdog=1 estop=0 latch=0 latch_cause=3 ' "4:$bus_line.* brake=[1-9][0-9]* .*first_brake_ms=(48[0-5][0-9])\\."
 
 # ADR-0039: the FR fault latches; a re-arm is refused until the e-stop cycle and the checks
 # (the controllers' restart clears the fault); then a re-arm drives again (watchdog 0 at the end)

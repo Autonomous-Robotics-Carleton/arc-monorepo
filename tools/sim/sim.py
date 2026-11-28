@@ -70,8 +70,13 @@ def main(argv=None):
         print(f"orin received: {dict(orin.rx_count)}")
         if last:
             print(f"orin last ARC_SAFETY_STATE: watchdog={last.watchdog} estop={last.estop} "
+                  f"latch={last.latch} latch_cause={last.latch_cause} "
                   f"max_speed={last.max_speed:g} max_accel={last.max_accel:g} "
                   f"max_steer={last.max_steer:g}")
+            # each change of the watchdog state, in order: shows a trip that the last state hides
+            seq = [m.watchdog for _, m in states]
+            seq = [w for i, w in enumerate(seq) if i == 0 or w != seq[i - 1]]
+            print(f"orin ARC_SAFETY_STATE watchdog sequence: {' '.join(map(str, seq))}")
     return 0
 
 

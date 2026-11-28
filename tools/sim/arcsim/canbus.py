@@ -36,10 +36,12 @@ class FakeCommandBus:
         self.last_kind = [None] * n
         self.last_value = [0.0] * n
         self.timed_out = [False] * n
+        self.timeouts = [0] * n  # how many times each corner's command timeout ran out
         self.count = [dict.fromkeys(("current", "brake", "rpm"), 0) for _ in range(n)]
         self.first_ns = [dict() for _ in range(n)]  # kind -> first time seen
         self.last_ns = [dict() for _ in range(n)]  # kind -> last time seen
         self.max_gap_ns = [0] * n  # longest time between two commands
+        self.max_gap_at_ns = [None] * n  # when that gap ended
         self.bad = 0
         self.next_status_ns = 0
 
@@ -61,6 +63,7 @@ class FakeCommandBus:
         for corner, t in enumerate(self.last_cmd_ns):
             if t is not None and not self.timed_out[corner] and now_ns - t > COMMAND_TIMEOUT_NS:
                 self.timed_out[corner] = True
+                self.timeouts[corner] += 1
                 self._controller(corner, timed_out=True, brake=True)
         while self.next_status_ns <= now_ns:
             t = self.next_status_ns
@@ -89,8 +92,9 @@ class FakeCommandBus:
             return
         (raw,) = struct.unpack(">i", data[:4])
         value = raw / 1000.0 if kind != "rpm" else float(raw)  # A, A, eRPM
-        if self.last_cmd_ns[corner] is not None:
-            self.max_gap_ns[corner] = max(self.max_gap_ns[corner], now_ns - self.last_cmd_ns[corner])
+        if self.last_cmd_ns[corner] is not None and now_ns - self.last_cmd_ns[corner] > self.max_gap_ns[corner]:
+            self.max_gap_ns[corner] = now_ns - self.last_cmd_ns[corner]
+            self.max_gap_at_ns[corner] = now_ns
         self.last_cmd_ns[corner] = now_ns
         self.last_kind[corner] = kind
         self.last_value[corner] = value
@@ -117,7 +121,10 @@ class FakeCommandBus:
         for corner, name in enumerate(CORNERS):
             cnt = self.count[corner]
             first = self.first_ns[corner].get("brake")
+            at = self.max_gap_at_ns[corner]
             lines.append(f"bus {name}: current={cnt['current']} rpm={cnt['rpm']} brake={cnt['brake']}"
+                         f" timeouts={self.timeouts[corner]}"
                          f" first_brake_ms={'-' if first is None else f'{first / MS:.1f}'}"
-                         f" max_gap_ms={self.max_gap_ns[corner] / MS:.1f}")
+                         f" max_gap_ms={self.max_gap_ns[corner] / MS:.1f}"
+                         f" max_gap_at_ms={'-' if at is None else f'{at / MS:.1f}'}")
         return lines

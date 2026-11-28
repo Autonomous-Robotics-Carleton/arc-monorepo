@@ -109,7 +109,7 @@ class Receiving(unittest.TestCase):
         mcu = dialect.MAVLink(None, srcSystem=1, srcComponent=1)
         t.inbox = bytes(dialect.MAVLink_arc_safety_state_message(
             time_ns=5 * 10**12, max_speed=3.0, max_accel=2.0, max_steer=0.4,
-            watchdog=0, estop=0).pack(mcu))
+            watchdog=0, estop=0, latch=3, latch_cause=0).pack(mcu))
         orin.poll_rx(10 * MS)
         self.assertEqual(orin.rx_count["ARC_SAFETY_STATE"], 1)
         self.assertEqual(orin.mcu_time_ns(10 * MS), 5 * 10**12)

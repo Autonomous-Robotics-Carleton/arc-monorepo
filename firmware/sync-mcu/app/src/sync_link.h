@@ -12,9 +12,10 @@
 
 int sync_link_init(void);
 
-/* ARC_SAFETY_STATE to the Orin (SYS-22 confirmation, watchdog state). watchdog is an
- * ARC_WATCHDOG_STATE. A no-op where the link isn't up. */
+/* ARC_SAFETY_STATE to the Orin (SYS-22 confirmation, watchdog and latch state). watchdog is an
+ * ARC_WATCHDOG_STATE, latch an ARC_LATCH_STATE, latch_cause an ARC_LATCH_CAUSE. A no-op where
+ * the link isn't up. */
 void sync_link_send_safety_state(float max_speed, float max_accel, float max_steer,
-				 int watchdog, int estop);
+				 int watchdog, int estop, int latch, int latch_cause);
 
 #endif /* ARC_SYNC_LINK_H */

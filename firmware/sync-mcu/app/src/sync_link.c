@@ -32,7 +32,7 @@ static void send_link_status(uint32_t gaps, uint32_t bad)
 }
 
 void sync_link_send_safety_state(float max_speed, float max_accel, float max_steer,
-				 int watchdog, int estop)
+				 int watchdog, int estop, int latch, int latch_cause)
 {
 	mavlink_message_t msg;
 	uint8_t buf[MAVLINK_MAX_PACKET_LEN];
@@ -41,7 +41,8 @@ void sync_link_send_safety_state(float max_speed, float max_accel, float max_ste
 		return;
 	}
 	mavlink_msg_arc_safety_state_pack(SYS_ID, COMP_ID, &msg, time_base_now_ns(), max_speed,
-					  max_accel, max_steer, watchdog, estop);
+					  max_accel, max_steer, watchdog, estop, latch,
+					  latch_cause);
 	uint16_t len = mavlink_msg_to_send_buffer(buf, &msg);
 
 	zsock_sendto(sock, buf, len, 0, (struct sockaddr *)&peer, sizeof(peer));
@@ -157,13 +158,15 @@ int sync_link_init(void)
 }
 
 void sync_link_send_safety_state(float max_speed, float max_accel, float max_steer,
-				 int watchdog, int estop)
+				 int watchdog, int estop, int latch, int latch_cause)
 {
 	ARG_UNUSED(max_speed);
 	ARG_UNUSED(max_accel);
 	ARG_UNUSED(max_steer);
 	ARG_UNUSED(watchdog);
 	ARG_UNUSED(estop);
+	ARG_UNUSED(latch);
+	ARG_UNUSED(latch_cause);
 }
 
 #endif

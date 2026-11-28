@@ -121,7 +121,7 @@ const char *safety_reason_name(enum safety_reason r)
 	case SAFETY_DRIVING:
 		return "driving";
 	case SAFETY_NOT_ARMED:
-		return "not armed (no heartbeat yet)";
+		return "not armed: waiting for the re-arm";
 	case SAFETY_NO_COMMAND:
 		return "no fresh command";
 	case SAFETY_CONTROLLERS_NOT_READY:

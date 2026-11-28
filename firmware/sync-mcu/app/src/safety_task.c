@@ -18,12 +18,26 @@ LOG_MODULE_REGISTER(safety, LOG_LEVEL_INF);
 #define LOG_COMMAND_MS 100
 #define RATE_WINDOW_NS 1000000000LL
 
+/* What ARC_SAFETY_STATE carries besides the envelope; a change in any of it is reported. */
+struct reported {
+	int watchdog;
+	int latch;
+	int latch_cause;
+	bool estop;
+};
+
+static bool reported_equal(const struct reported *a, const struct reported *b)
+{
+	return a->watchdog == b->watchdog && a->latch == b->latch &&
+	       a->latch_cause == b->latch_cause && a->estop == b->estop;
+}
+
 static struct safety state;
 static struct fault_latch latch; /* the fault stop and its reset (ADR-0039), under lock too */
-static bool last_estop;
 static struct safety_output last;
 static bool have_last;
 static struct safety_envelope last_envelope;
+static struct reported last_reported;
 /* what was last logged: the command is logged when it changes, at most every LOG_COMMAND_MS */
 static struct safety_output logged;
 static int64_t logged_ms;
@@ -96,18 +110,56 @@ struct safety_output safety_task_output(void)
 	return out;
 }
 
-static int watchdog_state(const struct safety_output *o)
+static int watchdog_state(const struct safety_watchdog *wd)
 {
-	/* ARC_WATCHDOG_STATE has no "not armed yet": report it as ROLLING (not driving, not braking).
-	 * A heartbeat stop stays BRAKING until re-armed (ADR-0052). */
-	switch (o->reason) {
-	case SAFETY_HEARTBEAT_LOST:
-		return ARC_WATCHDOG_BRAKING;
-	case SAFETY_NOT_ARMED:
-		return ARC_WATCHDOG_ROLLING;
-	default:
+	/* ICD-sync-link open issue 7: NO_HEARTBEAT while none arrive (from power-on too),
+	 * NOT_ARMED once they do and until the re-arm, OK when armed */
+	if (wd->armed) {
 		return ARC_WATCHDOG_OK;
 	}
+	return wd->heard ? ARC_WATCHDOG_NOT_ARMED : ARC_WATCHDOG_NO_HEARTBEAT;
+}
+
+static int latch_state(enum fl_state s)
+{
+	switch (s) {
+	case FL_LATCHED:
+		return ARC_LATCH_LATCHED;
+	case FL_PRESSED:
+		return ARC_LATCH_ESTOP_HELD;
+	case FL_CHECKING:
+		return ARC_LATCH_CHECKING;
+	case FL_CLEAR:
+		return ARC_LATCH_RESET;
+	case FL_RESTART:
+		return ARC_LATCH_RESTART_REQUIRED;
+	}
+	return ARC_LATCH_RESTART_REQUIRED; /* unknown: the strictest */
+}
+
+static int latch_cause(enum fl_cause c)
+{
+	switch (c) {
+	case FL_CAUSE_NONE:
+		return ARC_LATCH_CAUSE_NONE;
+	case FL_CAUSE_BOOT:
+		return ARC_LATCH_CAUSE_POWER_ON;
+	case FL_CAUSE_ESTOP:
+		return ARC_LATCH_CAUSE_ESTOP;
+	case FL_CAUSE_CORNER:
+		return ARC_LATCH_CAUSE_CORNER;
+	case FL_CAUSE_CHECKS:
+		return ARC_LATCH_CAUSE_CHECKS_FAILED;
+	case FL_CAUSE_TOO_MANY:
+		return ARC_LATCH_CAUSE_TOO_MANY_STOPS;
+	case FL_CAUSE_OVERCURRENT:
+		return ARC_LATCH_CAUSE_OVERCURRENT;
+	case FL_CAUSE_OVERVOLTAGE:
+		return ARC_LATCH_CAUSE_OVERVOLTAGE;
+	case FL_CAUSE_ESTOP_WIRING:
+		return ARC_LATCH_CAUSE_ESTOP_WIRING;
+	}
+	return ARC_LATCH_CAUSE_NONE;
 }
 
 static void log_output(const struct safety_output *o)
@@ -125,11 +177,10 @@ static bool command_differs(const struct safety_output *a, const struct safety_o
 	       (int)(a->cmd.steer_rad * 1000) != (int)(b->cmd.steer_rad * 1000);
 }
 
-static void report_state(const struct safety_output *o, const struct safety_envelope *env,
-			 bool estop)
+static void report_state(const struct reported *r, const struct safety_envelope *env)
 {
 	sync_link_send_safety_state(env->max_speed_mps, env->max_accel_mps2, env->max_steer_rad,
-				    watchdog_state(o), estop);
+				    r->watchdog, r->estop, r->latch, r->latch_cause);
 }
 
 static const char *const corner_name[CL_CORNERS] = {"FL", "FR", "RL", "RR"};
@@ -212,8 +263,15 @@ static void task(void *a, void *b, void *c)
 			     in.corners != CL_VERSION;
 		struct safety_output out = safety_decide(&state, now_ms(), stopped, ready);
 		struct safety_envelope env = state.envelope;
+		struct reported rep = {
+			.watchdog = watchdog_state(&state.watchdog),
+			.latch = latch_state(fl.state),
+			.latch_cause = latch_cause(fl.cause),
+			.estop = in.estop_pressed,
+		};
 		bool changed = !have_last || out.reason != last.reason || out.brake != last.brake ||
-			       out.clamped != last.clamped || in.estop_pressed != last_estop ||
+			       out.clamped != last.clamped ||
+			       !reported_equal(&rep, &last_reported) ||
 			       memcmp(&env, &last_envelope, sizeof(env)) != 0;
 		int64_t now = now_ms();
 		bool log = changed || (command_differs(&out, &logged) &&
@@ -221,7 +279,7 @@ static void task(void *a, void *b, void *c)
 
 		last = out;
 		last_envelope = env;
-		last_estop = in.estop_pressed;
+		last_reported = rep;
 		have_last = true;
 		struct rate_report rate;
 		bool rate_ended = rate_monitor_poll(&command_rate, time_base_now_ns(), &rate);
@@ -241,7 +299,7 @@ static void task(void *a, void *b, void *c)
 			logged_ms = now;
 		}
 		if (changed) {
-			report_state(&out, &env, in.estop_pressed);
+			report_state(&rep, &env);
 		}
 		k_sleep(K_MSEC(TASK_PERIOD_MS));
 	}
