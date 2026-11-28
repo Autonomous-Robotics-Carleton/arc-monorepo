@@ -227,7 +227,7 @@ Taken by Ashwin (AshwinSri23) on the five questions this investigation left open
 - **One bus for both targets.** `native_sim` firmware and Renode firmware reach the same fake controllers the same way, with no bridge code of ours.
 - **Both ends already exist:** Zephyr's `native_sim` driver ([`tools/sim/DESIGN.md`](../../tools/sim/DESIGN.md)) and Renode's bridge.
 - **Standard tools work on it.** `candump` and `cansend` can watch and inject traffic.
-- **It carries CAN FD.** Today's UDP link (`sim_can_bridge.c`) carries classic frames only, 8 data bytes at most. The steering bus needs CAN FD (ADR-0019).
+- **It carries CAN FD.** Today's UDP link (`can_udp_bridge.c`) carries classic frames only, 8 data bytes at most. The steering bus needs CAN FD (ADR-0019).
 
 **Costs.**
 - Every developer machine and CI runner needs the `vcan` module loaded, and root to create the interface. Not every kernel ships `vcan`. The machine the investigation ran on has the module but doesn't load it, and `can-utils` isn't installed.
@@ -235,7 +235,7 @@ Taken by Ashwin (AshwinSri23) on the five questions this investigation left open
 **Still open.**
 - CAN FD over Renode's bridge is untested.
 - Whether GitHub's runners allow `vcan` and root isn't checked.
-- Whether `sim_can_bridge` and its UDP format stay as a fallback for machines without `vcan`, or go.
+- Whether `can_udp_bridge` and its UDP format stay as a fallback for machines without `vcan`, or go.
 - How the shared bus fits ADR-0049's lockstep isn't covered. `vcan` delivers frames on the host's wall clock, and Renode runs on its own virtual clock, while the twin's firmware and device models advance only when the simulator grants time.
 
 ### 5. Network: the real Ethernet path in Renode, on the twin's network
@@ -273,6 +273,6 @@ What's still open after the decisions above.
 | How to reduce the risk of one person writing both a driver and its model | 3 | Sensor driver tests in Renode |
 | Whether Renode's SocketCAN bridge carries CAN FD frames | 4 | The steering bus in Renode |
 | Whether GitHub's runners allow `vcan`, a tap and root | 1, 4, 5 | The Renode CI job, and SocketCAN in CI |
-| Whether `sim_can_bridge`'s UDP link stays as a fallback | 4 | Machines without `vcan` |
+| Whether `can_udp_bridge`'s UDP link stays as a fallback | 4 | Machines without `vcan` |
 | How a shared `vcan` bus fits ADR-0049's lockstep | 4 | Mixing Renode firmware with the twin's device models |
 | Whether a tap works on a Docker `--internal` network | 5 | Renode firmware in the twin's network |

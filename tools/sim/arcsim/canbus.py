@@ -3,7 +3,7 @@ ADR-0009, ADR-0035): they receive SET_CURRENT, SET_CURRENT_BRAKE and SET_RPM
 from the sync MCU and answer with STATUS_1 at 50 Hz.
 
 The bus reaches the firmware as UDP datagrams (the simulation-only bridge,
-firmware/sync-mcu/app/src/sim_can_bridge.c): 13 bytes, the 29-bit ID
+firmware/sync-mcu/app/src/can_udp_bridge.c): 13 bytes, the 29-bit ID
 (big-endian), the length, 8 data bytes.
 
 Like the real controller firmware (ADR-0035), a controller that hears no

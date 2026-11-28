@@ -109,7 +109,7 @@ int can_buses_init(void)
 	}
 #if DT_NODE_HAS_COMPAT(DT_ALIAS(arc_can_command), zephyr_can_loopback)
 	/* the loopback device hands a sent frame to the receive filters only in this mode:
-	 * that is how sim_can_bridge.c sees what the firmware sends */
+	 * that is how can_udp_bridge.c sees what the firmware sends */
 	err = can_set_mode(can, CAN_MODE_LOOPBACK);
 	if (err) {
 		LOG_ERR("command bus mode: %d", err);

@@ -11,11 +11,11 @@
 #include "can_buses.h"
 #include "controller_links.h"
 #include "safety_task.h"
-#ifdef CONFIG_ARC_SIM_CAN_BRIDGE
-#include "sim_can_bridge.h"
+#ifdef CONFIG_ARC_CAN_UDP_BRIDGE
+#include "can_udp_bridge.h"
 #endif
-#ifdef CONFIG_ARC_SIM_ESTOP
-#include "sim_estop.h"
+#ifdef CONFIG_ARC_ESTOP_UDP
+#include "estop_udp.h"
 #endif
 #include "sensors.h"
 #include "sync_link.h"
@@ -33,11 +33,11 @@ int main(void)
 	can_buses_init();
 	controller_links_init();
 	sync_link_init();
-#ifdef CONFIG_ARC_SIM_CAN_BRIDGE
-	sim_can_bridge_init();
+#ifdef CONFIG_ARC_CAN_UDP_BRIDGE
+	can_udp_bridge_init();
 #endif
-#ifdef CONFIG_ARC_SIM_ESTOP
-	sim_estop_init();
+#ifdef CONFIG_ARC_ESTOP_UDP
+	estop_udp_init();
 #endif
 
 	while (true) {

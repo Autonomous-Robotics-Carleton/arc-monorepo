@@ -1,7 +1,7 @@
 """The e-stop button on the car (E-32) and what it does to the drive side.
 
 Pressed: the sync MCU's e-stop status input goes active (one byte over UDP to
-the firmware's simulation-only bridge, sim_estop.c), and every motor
+the firmware's simulation-only bridge, estop_udp.c), and every motor
 controller sees ESTOP: it reports the ESTOP state bit, ignores the command
 bus and brakes (ADR-0012). At T the motor bus is cut and the controllers lose
 power (ADR-0034), unless their Aux input is on an always-on rail (an open

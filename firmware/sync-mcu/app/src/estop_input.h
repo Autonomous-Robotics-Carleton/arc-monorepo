@@ -6,7 +6,7 @@
  *
  * Fail-safe: a board without the property reads as pressed, so the car can't
  * be reset there (fault_latch.h). On native_sim it is an emulated pin that
- * the simulator drives (sim_estop.c).
+ * the simulator drives (estop_udp.c).
  */
 
 #ifndef ARC_ESTOP_INPUT_H

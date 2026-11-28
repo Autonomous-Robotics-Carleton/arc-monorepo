@@ -34,5 +34,5 @@ target_sources(app PRIVATE
   src/sync_link.c
 )
 
-target_sources_ifdef(CONFIG_ARC_SIM_CAN_BRIDGE app PRIVATE src/sim_can_bridge.c)
-target_sources_ifdef(CONFIG_ARC_SIM_ESTOP app PRIVATE src/sim_estop.c)
+target_sources_ifdef(CONFIG_ARC_CAN_UDP_BRIDGE app PRIVATE src/can_udp_bridge.c)
+target_sources_ifdef(CONFIG_ARC_ESTOP_UDP app PRIVATE src/estop_udp.c)

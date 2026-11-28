@@ -1,6 +1,6 @@
 /*
  * Simulation only (native_sim): the e-stop button, pressed by a program
- * outside the firmware. A one-byte datagram on UDP ARC_SIM_ESTOP_PORT sets the
+ * outside the firmware. A one-byte datagram on UDP ARC_ESTOP_UDP_PORT sets the
  * emulated e-stop input: 1 pressed, 0 released. Not part of the car: nothing
  * on the hardware boards includes it.
  */
@@ -12,14 +12,14 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/net/socket.h>
 
-#include "sim_estop.h"
+#include "estop_udp.h"
 
-LOG_MODULE_REGISTER(sim_estop, LOG_LEVEL_INF);
+LOG_MODULE_REGISTER(estop_udp, LOG_LEVEL_INF);
 
 static const struct gpio_dt_spec pin = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), estop_gpios);
 static int sock = -1;
 
-static void from_simulator(void *a, void *b, void *c)
+static void from_bridge(void *a, void *b, void *c)
 {
 	ARG_UNUSED(a);
 	ARG_UNUSED(b);
@@ -38,10 +38,10 @@ static void from_simulator(void *a, void *b, void *c)
 	}
 }
 
-K_THREAD_STACK_DEFINE(sim_estop_stack, 1024);
-static struct k_thread sim_estop_data;
+K_THREAD_STACK_DEFINE(estop_udp_stack, 1024);
+static struct k_thread estop_udp_data;
 
-int sim_estop_init(void)
+int estop_udp_init(void)
 {
 	sock = zsock_socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 	if (sock < 0) {
@@ -49,17 +49,17 @@ int sim_estop_init(void)
 	}
 	struct sockaddr_in local = {
 		.sin_family = AF_INET,
-		.sin_port = htons(CONFIG_ARC_SIM_ESTOP_PORT),
+		.sin_port = htons(CONFIG_ARC_ESTOP_UDP_PORT),
 		.sin_addr.s_addr = htonl(INADDR_ANY),
 	};
 
 	if (zsock_bind(sock, (struct sockaddr *)&local, sizeof(local)) < 0) {
-		LOG_ERR("bind %d: %d", CONFIG_ARC_SIM_ESTOP_PORT, errno);
+		LOG_ERR("bind %d: %d", CONFIG_ARC_ESTOP_UDP_PORT, errno);
 		return -errno;
 	}
-	k_thread_create(&sim_estop_data, sim_estop_stack, K_THREAD_STACK_SIZEOF(sim_estop_stack),
-			from_simulator, NULL, NULL, NULL, K_PRIO_PREEMPT(6), 0, K_NO_WAIT);
-	k_thread_name_set(&sim_estop_data, "sim_estop");
-	LOG_INF("simulator e-stop: UDP %d in", CONFIG_ARC_SIM_ESTOP_PORT);
+	k_thread_create(&estop_udp_data, estop_udp_stack, K_THREAD_STACK_SIZEOF(estop_udp_stack),
+			from_bridge, NULL, NULL, NULL, K_PRIO_PREEMPT(6), 0, K_NO_WAIT);
+	k_thread_name_set(&estop_udp_data, "estop_udp");
+	LOG_INF("simulator e-stop: UDP %d in", CONFIG_ARC_ESTOP_UDP_PORT);
 	return 0;
 }

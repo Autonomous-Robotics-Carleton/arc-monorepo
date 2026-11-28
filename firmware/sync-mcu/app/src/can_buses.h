@@ -9,7 +9,7 @@
  * STATUS_1 from each controller. The steering bus is a stub.
  *
  * Only native_sim has the command-bus device so far (a loopback device, with
- * the simulator bridge behind it: sim_can_bridge.c); the other boards build a
+ * the simulator bridge behind it: can_udp_bridge.c); the other boards build a
  * stub until their CAN controllers are in the board files.
  * A safety function: changes need their own tests and a second reviewer.
  */

@@ -99,34 +99,34 @@ config ARC_WHEEL_STOPPED_ERPM
 	  allowance for the speed estimate's noise at standstill
 	  (set 2026-10-25, TBC until measured).
 
-config ARC_SIM_ESTOP
+config ARC_ESTOP_UDP
 	bool "Simulation: the e-stop button over UDP"
-	depends on BOARD_NATIVE_SIM && NET_SOCKETS && GPIO_EMUL
+	depends on NET_SOCKETS && GPIO_EMUL
 	help
-	  The emulated e-stop input, set by a simulator over UDP (sim_estop.c).
+	  The emulated e-stop input, set by a simulator over UDP (estop_udp.c).
 	  Never on the car.
 
-config ARC_SIM_ESTOP_PORT
+config ARC_ESTOP_UDP_PORT
 	int "Simulation: UDP port for the e-stop button"
 	default 52102
-	depends on ARC_SIM_ESTOP
+	depends on ARC_ESTOP_UDP
 
-config ARC_SIM_CAN_BRIDGE
+config ARC_CAN_UDP_BRIDGE
 	bool "Simulation: carry the command bus over UDP"
-	depends on BOARD_NATIVE_SIM && NET_SOCKETS
+	depends on NET_SOCKETS && CAN_LOOPBACK
 	help
 	  The command-bus loopback device, bridged to a simulator over UDP
-	  (sim_can_bridge.c). Never on the car.
+	  (can_udp_bridge.c). Never on the car.
 
-config ARC_SIM_CAN_PORT_RX
+config ARC_CAN_UDP_PORT_RX
 	int "Simulation: UDP port for frames from the simulator"
 	default 52100
-	depends on ARC_SIM_CAN_BRIDGE
+	depends on ARC_CAN_UDP_BRIDGE
 
-config ARC_SIM_CAN_PORT_TX
+config ARC_CAN_UDP_PORT_TX
 	int "Simulation: UDP port for frames to the simulator"
 	default 52101
-	depends on ARC_SIM_CAN_BRIDGE
+	depends on ARC_CAN_UDP_BRIDGE
 
 config ARC_CONTROLLER_SILENCE_MS
 	int "Controller links: silence that stops the car (ms)"

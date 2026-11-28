@@ -5,7 +5,7 @@
  */
 / {
 	/* the e-stop status input (estop_input.c): an emulated pin, pressed by the
-	 * simulator through sim_estop.c; 0 at start-up, released */
+	 * simulator through estop_udp.c; 0 at start-up, released */
 	zephyr,user {
 		estop-gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
 	};
@@ -18,7 +18,7 @@
 		arc-ctrl-rr = &ctrl_uart_rr;
 	};
 
-	/* the command bus (ADR-0009): a loopback device; sim_can_bridge.c carries it over UDP */
+	/* the command bus (ADR-0009): a loopback device; can_udp_bridge.c carries it over UDP */
 	can_command_bus: can_loopback0 {
 		status = "okay";
 		compatible = "zephyr,can-loopback";

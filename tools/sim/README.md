@@ -8,7 +8,7 @@ The fake nodes, both speaking the ARC MAVLink 2 message set generated from `syst
 | --- | --- | --- | --- |
 | `FL` `FR` `RL` `RR` | One A50S motor controller each: `ARC_MOTOR_STATUS` at 1 kHz, `ARC_LINK_STATUS` at 1 Hz | One UART per controller | ICD-controller-telemetry (draft) |
 | `can` | The four controllers' side of the classic CAN command bus: receives `SET_CURRENT`, `SET_CURRENT_BRAKE`, `SET_RPM`, sends `STATUS_1` at 50 Hz, times out after 150 ms without a command | UDP, through the firmware's simulation-only bridge | can-command.dbc, ADR-0035 |
-| `estop` | The e-stop button on the car: sets the firmware's e-stop input, and every controller reports `ESTOP`, ignores the command bus and brakes; at T (2.4 s) the motor bus is cut and the controllers go silent, then boot about 200 ms after release (ADR-0012, ADR-0034, ADR-0039) | UDP, one byte, through the firmware's simulation-only bridge (`sim_estop.c`) | ADR-0039 |
+| `estop` | The e-stop button on the car: sets the firmware's e-stop input, and every controller reports `ESTOP`, ignores the command bus and brakes; at T (2.4 s) the motor bus is cut and the controllers go silent, then boot about 200 ms after release (ADR-0012, ADR-0034, ADR-0039) | UDP, one byte, through the firmware's simulation-only bridge (`estop_udp.c`) | ADR-0039 |
 | `orin` | The Orin's bridge: `ARC_OPERATOR_HEARTBEAT` at 50 Hz, `ARC_DRIVE_COMMAND` at 500 Hz (repeating the latest output between 100 Hz controller updates), `ARC_ENVELOPE_SET`, `ARC_LINK_STATUS` at 1 Hz | UDP | ICD-sync-link (draft; the rates and addresses in it are proposals) |
 
 Not a safety function. The motor model is plausible, not calibrated.
