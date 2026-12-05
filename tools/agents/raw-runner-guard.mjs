@@ -125,6 +125,8 @@ function rawIn(words, heredocs = []) {
     if (verb && verb in verbs) return { tool: cmd, verb, fix: verbs[verb] };
     return undefined;
   }
+  // `python3 -m colcon build` and `python -m west build` run the same tools as modules
+  if (/^python(\d+(\.\d+)?)?$/.test(cmd) && rest[1] === '-m' && rest[2] !== undefined) return rawIn(rest.slice(2));
   if (SHELLS.has(cmd)) {
     const flag = rest.findIndex((w, k) => k > 0 && /^-[a-z]*c[a-z]*$/.test(w));
     if (flag > 0 && rest[flag + 1] !== undefined) return rawInText(rest[flag + 1]);

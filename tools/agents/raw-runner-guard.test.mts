@@ -34,6 +34,9 @@ const BLOCKED: [string, string][] = [
   ],
   ['docker exec arc-dev west build -b nucleo_h723zg firmware/sync-mcu/app', 'npx nx build sync-mcu'],
   ['tools/dev-container.sh colcon build', 'npx nx build ros'],
+  ['python3 -m colcon build --symlink-install', 'npx nx build ros'],
+  ['cd ros && python -m colcon test', 'npx nx test ros'],
+  ['python3.12 -m west build -b native_sim firmware/sync-mcu/app', 'npx nx build sync-mcu'],
 ];
 
 for (const [command, fix] of BLOCKED) {
@@ -51,6 +54,8 @@ const ALLOWED = [
   'tools/dev-container.sh npx nx test ros',
   'colcon test-result --verbose',
   'colcon list',
+  'python3 -m pytest ros/src/arc_bringup/test',
+  'python3 -m colcon list',
   'west flash -d firmware/sync-mcu/build/nucleo_h723zg',
   'grep -rn "colcon build" ros/ AGENTS.md',
   'rg "west build|twister" firmware/',
