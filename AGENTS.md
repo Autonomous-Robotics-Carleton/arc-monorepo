@@ -55,6 +55,7 @@ Claude Code loads [arc-mode](.claude/skills/arc-mode/SKILL.md) into every sessio
 - **Even after go, stop and ask before** an engineering or product decision (record an open question instead), a change to a safety function (it needs its own tests and a second reviewer), touching `firmware/vesc/bldc/` USB, CAN or upload code, any outbound message (issues, comments, review requests), a merge (people merge, once) and anything irreversible.
 - **Prove it on the real surface**: the sim (`.claude/skills/verify-sim/`) or nx targets, against a run on the base commit. "It compiles" isn't done.
 - **Label claims** measured, sourced (with the file or link) or inferred.
+- **Never answer from memory.** Open the file, datasheet or page and cite it. A search result isn't a source until you've opened it, and with no source, give no figure. A hook reminds the agent after every web search (`tools/agents/after-search.mjs`).
 
 ## Rules for `systems/`
 

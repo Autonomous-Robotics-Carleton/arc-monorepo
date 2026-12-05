@@ -48,7 +48,8 @@ Before you decide what done looks like for an engineering deliverable (a test pl
 
 ## Rules
 
-- **Label every claim** measured (you ran or saw it), sourced (with the file, line or link you opened) or inferred. Never present a guess as a finding. Before saying something doesn't exist or wasn't decided, search the repo, `systems/` and the issues.
+- **Label every claim** measured (you ran or saw it), sourced (with the file, line or link you opened) or inferred. Never present a guess as a finding.
+- **Never answer from memory**, even for a quick answer. Look it up (the repo first, then the datasheet, standard or official docs), open the page or file, and cite its link or `file:line`. A search result isn't a source until you've opened it: link a page you didn't open only to say you couldn't open it, and rest nothing on it. When no source gives the fact, don't fill the gap with an estimate, labelled or not ("probably about the same" is a guess): give no figure, link what you checked, and say how to get it (measure it, ask its owner). Before saying something doesn't exist or wasn't decided, search the repo, `systems/` and the issues.
 - **Run everything through `npx nx`** (`npx nx test systems-model`, `npx nx check systems`, `npx nx affected -t lint test check build`), never the raw tool it wraps (colcon, west, vitest, node --test), not even to measure or debug: time the target (`time npx nx test systems-model --skip-nx-cache`) or pass flags through it. Firmware and ROS build in the dev container (`AGENTS.md`, Commands).
 - **Done means observed on the real surface**: the sim, the board, the running app. "It compiles" and "tests pass" are not done for a behaviour change. A sim result is never "verified on the car": name what the sim leaves out.
 - **One heavy job at a time.** Image builds, sims and full nx runs compete for the same machine. One sim per machine: its container name and ports are fixed.
