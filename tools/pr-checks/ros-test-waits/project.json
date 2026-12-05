@@ -1,0 +1,13 @@
+{
+  "name": "ros-test-waits",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "pr-check": {
+      "command": "node tools/pr-checks/ros-test-waits/ros-test-waits.mts",
+      "cache": false
+    },
+    "test": {
+      "command": "node --test tools/pr-checks/ros-test-waits/ros-test-waits.test.mts"
+    }
+  }
+}

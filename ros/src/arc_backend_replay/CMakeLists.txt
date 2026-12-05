@@ -22,6 +22,11 @@ install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   find_package(launch_testing_ament_cmake REQUIRED)
+  # Each launch test on a ROS domain of its own (ament_cmake_ros): colcon tests
+  # packages in parallel, and another package's recorder or player on the same
+  # domain subscribes to and publishes on this test's topics
+  find_package(ament_cmake_ros REQUIRED)
+  set(ISOLATED RUNNER ${ament_cmake_ros_DIR}/run_test_isolated.py)
   # The topics played and listened on, against ICD-ros2-msgs
   ament_add_pytest_test(test_topics_contract test/test_topics_contract.py)
   # The sample log (scripts/make_sample_log.py) as recorded, faster and slower
@@ -30,7 +35,8 @@ if(BUILD_TESTING)
     add_launch_test(test/test_replay.py
       TARGET test_replay_rate_${name}
       ARGS "bag:=${CMAKE_CURRENT_SOURCE_DIR}/test/data/sample.mcap" "rate:=${rate}"
-      TIMEOUT 60)
+      TIMEOUT 60
+      ${ISOLATED})
   endforeach()
 endif()
 

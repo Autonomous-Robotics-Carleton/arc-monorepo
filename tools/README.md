@@ -60,3 +60,7 @@ npx nx run <name>:pr-check <base> <head>      # one check, on any range
 ```
 
 A check compares `<head>` (default `$PR_HEAD`, else `HEAD`) with its merge base with `<base>` (default `$PR_BASE`, else `origin/main`). The `pr-checks` CI job sets both from the pull request. It's a job of its own and not a required check, so a red one shows on the pull request without blocking the merge or hiding the build's result. Fix what it found, or say in the pull request why it's wrong. A new check is a folder with its script, its tests and a `project.json` with both targets.
+
+| Check | Fails when the pull request adds |
+| --- | --- |
+| `ros-test-waits` | A fixed sleep to a ROS test (a test folder under `ros/src/`): `sleep(` in Python (`time.sleep`, `asyncio.sleep`); `sleep_for`, `sleep_until`, `sleep`, `usleep` or `nanosleep` in C++. A sleep is a guess at how long discovery, a subscription or a message takes, and a busy CI machine makes the guess wrong. Wait for the condition instead: `wait_until` from the `arc_testing` package (a condition, a timeout and what it waits for; it spins a node between checks if given one), or `proc_output.assertWaitFor` in a launch test. A sleep that is meant, such as a window that watches for something that mustn't happen, says why on its line: `time.sleep(1.0)  # sleep-ok: <reason>` (`// sleep-ok:` in C++) |

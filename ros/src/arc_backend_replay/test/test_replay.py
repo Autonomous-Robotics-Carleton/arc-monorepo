@@ -17,6 +17,7 @@ import launch_testing.asserts
 import pytest
 import rclpy
 from arc_msgs.msg import ControlMode, DriveCommand, MotorStatus, SafetyState, SteeringStatus
+from arc_testing import spin_for, wait_until
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -96,32 +97,26 @@ class TestReplay(unittest.TestCase):
         cls.node.destroy_node()
         rclpy.shutdown()
 
-    def spin_until(self, done, timeout):
-        end = time.monotonic() + timeout
-        while not done() and time.monotonic() < end:
-            rclpy.spin_once(self.node, timeout_sec=0.05)
-        return done()
-
     def test_replay(self, proc_output):
         proc_output.assertWaitFor('replay backend: playing', timeout=30)
 
         # the player's publishers are up and matched before it's resumed
-        self.assertTrue(self.spin_until(
-            lambda: all(s.get_publisher_count() > 0 for s in self.subs
-                        if s.topic_name in CAR_TOPICS), timeout=20),
-            'the player never published the car topics')
+        wait_until(lambda: all(s.get_publisher_count() > 0 for s in self.subs
+                               if s.topic_name in CAR_TOPICS), 20,
+                   'the player to publish the car topics', node=self.node)
         resume = self.node.create_client(Resume, '/replay_player/resume')
         self.assertTrue(resume.wait_for_service(timeout_sec=20))
         rclpy.spin_until_future_complete(self.node, resume.call_async(Resume.Request()),
                                          timeout_sec=10)
 
         expected_s = SPAN_S / rate()
-        self.assertTrue(self.spin_until(
-            lambda: all(len(self.arrivals[t]) == SAMPLES for t in CAR_TOPICS),
-            timeout=expected_s + 20),
-            {t: len(self.arrivals[t]) for t in CAR_TOPICS})
+        wait_until(lambda: all(len(self.arrivals[t]) == SAMPLES for t in CAR_TOPICS),
+                   expected_s + 20,
+                   lambda: f'{SAMPLES} messages on each car topic, got '
+                           + str({t: len(self.arrivals[t]) for t in CAR_TOPICS}),
+                   node=self.node)
         proc_output.assertWaitFor('replay backend: end of log', timeout=10)
-        self.spin_until(lambda: False, timeout=0.5)  # anything that shouldn't come
+        spin_for(self.node, 0.5)  # anything that shouldn't come
 
         for topic in CAR_TOPICS:
             with self.subTest(topic=topic):
@@ -142,7 +137,7 @@ class TestReplay(unittest.TestCase):
         self.assertGreaterEqual(clock[0], START_NS)
         self.assertLess(clock[-1], START_NS + 2 * 10**9, 'the clock ran on past the log')
         ticks = len(self.arrivals['/clock'])
-        self.spin_until(lambda: False, timeout=0.5)
+        spin_for(self.node, 0.5)
         self.assertEqual(len(self.arrivals['/clock']), ticks, 'the clock ran on past the log')
 
         # the platform's own topics in the log stay out
@@ -169,8 +164,8 @@ class TestReplay(unittest.TestCase):
             self.assertNotIn(topic, named)
 
     def test_commands_are_ignored(self, proc_output):
-        self.assertTrue(self.spin_until(
-            lambda: self.drive_pub.get_subscription_count() > 0, timeout=20))
+        wait_until(lambda: self.drive_pub.get_subscription_count() > 0, 20,
+                   'the backend to subscribe to /car/cmd/drive', node=self.node)
         self.drive_pub.publish(DriveCommand(speed=1.0, accel=1.0))
         proc_output.assertWaitFor('replay backend: ignoring car/cmd/drive', timeout=10)
 

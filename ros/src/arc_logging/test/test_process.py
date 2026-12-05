@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 
+from arc_testing import wait_until
 import pytest
 import rosbag2_py
 
@@ -21,7 +22,8 @@ from arc_logging.recorder import free_gb, PROFILES
 
 TALKER = str(Path(__file__).with_name('talker.py'))
 LATCHED = """
-import sys, time, rclpy
+import rclpy
+from rclpy.duration import Duration
 from rclpy.qos import QoSProfile, DurabilityPolicy
 from std_msgs.msg import String
 rclpy.init()
@@ -30,10 +32,17 @@ qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 pub = node.create_publisher(String, '/test/latched', qos)
 pub.publish(String(data='set before the recorder'))
 print('published', flush=True)
+def check():
+    # reliable: acknowledged once a subscriber that joined later has received it
+    if pub.get_subscription_count() and pub.wait_for_all_acked(Duration(seconds=1)):
+        print('/test/latched: delivered', flush=True)
+        timer.cancel()
+timer = node.create_timer(0.05, check)
 rclpy.spin(node)
 """
 # A camera's topics, raw and through image_transport's compressed transport, and
-# a measurement: published whether or not anything subscribes
+# a measurement: published whether or not anything subscribes. Says when it has
+# sent 20 messages on a topic to a subscriber (a second's worth at 20 Hz).
 CAMERA = """
 import rclpy
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image
@@ -47,9 +56,14 @@ pubs = [(node.create_publisher(Image, '/test/camera/image_raw', 10),
         (node.create_publisher(CameraInfo, '/test/camera/camera_info', 10), CameraInfo()),
         (node.create_publisher(String, '/test/measurement', 10), String(data='m'))]
 sent = 0
+subscribed_sent = {pub.topic_name: 0 for pub, _ in pubs}
 def tick():
     global sent
     for pub, msg in pubs:
+        if pub.get_subscription_count():
+            subscribed_sent[pub.topic_name] += 1
+            if subscribed_sent[pub.topic_name] == 20:
+                print(f'{pub.topic_name}: 20 sent to a subscriber', flush=True)
         pub.publish(msg)
     sent += 1
     if sent % 20 == 0:
@@ -92,12 +106,8 @@ def logger(env, log_dir, **params):
 
 
 def wait_for(proc, text, timeout=30):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        if any(text in line for line in list(proc.lines)):
-            return
-        time.sleep(0.05)
-    raise AssertionError(f'no "{text}" in:\n' + ''.join(proc.lines[-30:]))
+    wait_until(lambda: any(text in line for line in list(proc.lines)), timeout,
+               lambda: f'"{text}" in:\n' + ''.join(proc.lines[-30:]))
 
 
 def recorder_running(log_dir):
@@ -145,10 +155,8 @@ def test_killed_node_still_closes_the_log(tmp_path, env):
         wait_for(talker, '40 sent')  # two seconds of messages, in chunks
         node.send_signal(signal.SIGKILL)
         node.wait(timeout=10)
-        end = time.monotonic() + 30
-        while recorder_running(tmp_path) and time.monotonic() < end:
-            time.sleep(0.2)
-        assert not recorder_running(tmp_path), 'the recorder outlived the node'
+        wait_until(lambda: not recorder_running(tmp_path), 30,
+                   'the recorder to stop: it outlived the node')
     finally:
         stop(talker, node)
     run = only_run(tmp_path)
@@ -168,7 +176,9 @@ def test_exclude_leaves_out_every_topic_containing_a_match(tmp_path, env):
     try:
         wait_for(node, 'recording to')
         wait_for(talkers[0], '20 sent')
-        time.sleep(1.0)  # the others have been discovered too
+        # nothing shows the recorder has found a topic it leaves out: it gets a
+        # second, with the topic it keeps already found, to wrongly take the others
+        time.sleep(1.0)  # sleep-ok: watching for what mustn't happen
     finally:
         stop(node, *talkers)
     topics, _ = read(only_run(tmp_path))
@@ -181,12 +191,13 @@ def test_latched_value_from_before_the_start_is_logged(tmp_path, env):
     node = None
     try:
         wait_for(latched, 'published')
-        time.sleep(1.0)
         node = logger(env, tmp_path)
         wait_for(node, 'recording to')
         # discovery can take seconds; the value is delivered on subscribing
         wait_for(node, "Subscribed to topic '/test/latched'")
-        time.sleep(1.0)
+        wait_for(latched, '/test/latched: delivered')
+        # received is not yet written, and nothing outside the recorder shows when it is
+        time.sleep(1.0)  # sleep-ok: the recorder writing a message it has received
     finally:
         stop(*(p for p in (node, latched) if p))
     _, messages = read(only_run(tmp_path))
@@ -235,7 +246,7 @@ def test_each_profile_logs_its_topics(tmp_path, env, profile, kept):
         wait_for(node, 'recording to')
         for topic in kept:
             wait_for(node, f"Subscribed to topic '{topic}'")
-        time.sleep(1.0)  # some messages on each
+            wait_for(camera, f'{topic}: 20 sent to a subscriber')  # messages on each
     finally:
         stop(*(p for p in (node, camera) if p))
     # never subscribed to, so a driver never encodes frames for the log
@@ -262,7 +273,7 @@ def test_full_without_room_logs_minimal(tmp_path, env):
         node = logger(env, tmp_path, log_profile='full', min_free_gb=1e12)
         wait_for(node, 'NOT LOGGING full')
         wait_for(node, "Subscribed to topic '/test/measurement'")
-        time.sleep(1.0)
+        wait_for(camera, '/test/measurement: 20 sent to a subscriber')
     finally:
         stop(*(p for p in (node, camera) if p))
     assert not any("Subscribed to topic '/test/camera/image_raw" in line for line in node.lines)
