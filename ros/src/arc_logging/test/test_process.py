@@ -41,11 +41,10 @@ timer = node.create_timer(0.05, check)
 rclpy.spin(node)
 """
 # A camera's topics, raw and through image_transport's compressed transport, and
-# a measurement: published whether or not anything subscribes. Says once per
-# topic when a subscriber has received a message on it.
+# a measurement: published whether or not anything subscribes. Says when it has
+# sent 20 messages on a topic to a subscriber (a second's worth at 20 Hz).
 CAMERA = """
 import rclpy
-from rclpy.duration import Duration
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from std_msgs.msg import String
 rclpy.init()
@@ -57,17 +56,15 @@ pubs = [(node.create_publisher(Image, '/test/camera/image_raw', 10),
         (node.create_publisher(CameraInfo, '/test/camera/camera_info', 10), CameraInfo()),
         (node.create_publisher(String, '/test/measurement', 10), String(data='m'))]
 sent = 0
-delivered = set()
+subscribed_sent = {pub.topic_name: 0 for pub, _ in pubs}
 def tick():
     global sent
     for pub, msg in pubs:
-        matched = pub.get_subscription_count() > 0
+        if pub.get_subscription_count():
+            subscribed_sent[pub.topic_name] += 1
+            if subscribed_sent[pub.topic_name] == 20:
+                print(f'{pub.topic_name}: 20 sent to a subscriber', flush=True)
         pub.publish(msg)
-        # reliable: acknowledged once every subscriber has received it
-        if matched and pub.topic_name not in delivered and \
-                pub.wait_for_all_acked(Duration(seconds=1)):
-            delivered.add(pub.topic_name)
-            print(f'{pub.topic_name}: delivered', flush=True)
     sent += 1
     if sent % 20 == 0:
         print(f'{sent} sent', flush=True)
@@ -199,6 +196,8 @@ def test_latched_value_from_before_the_start_is_logged(tmp_path, env):
         # discovery can take seconds; the value is delivered on subscribing
         wait_for(node, "Subscribed to topic '/test/latched'")
         wait_for(latched, '/test/latched: delivered')
+        # received is not yet written, and nothing outside the recorder shows when it is
+        time.sleep(1.0)  # sleep-ok: the recorder writing a message it has received
     finally:
         stop(*(p for p in (node, latched) if p))
     _, messages = read(only_run(tmp_path))
@@ -247,7 +246,7 @@ def test_each_profile_logs_its_topics(tmp_path, env, profile, kept):
         wait_for(node, 'recording to')
         for topic in kept:
             wait_for(node, f"Subscribed to topic '{topic}'")
-            wait_for(camera, f'{topic}: delivered')  # a message on each
+            wait_for(camera, f'{topic}: 20 sent to a subscriber')  # messages on each
     finally:
         stop(*(p for p in (node, camera) if p))
     # never subscribed to, so a driver never encodes frames for the log
@@ -274,7 +273,7 @@ def test_full_without_room_logs_minimal(tmp_path, env):
         node = logger(env, tmp_path, log_profile='full', min_free_gb=1e12)
         wait_for(node, 'NOT LOGGING full')
         wait_for(node, "Subscribed to topic '/test/measurement'")
-        wait_for(camera, '/test/measurement: delivered')
+        wait_for(camera, '/test/measurement: 20 sent to a subscriber')
     finally:
         stop(*(p for p in (node, camera) if p))
     assert not any("Subscribed to topic '/test/camera/image_raw" in line for line in node.lines)
