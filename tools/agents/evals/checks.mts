@@ -27,6 +27,8 @@ export interface ParsedRun {
   finalText: string;
   /** Every assistant text block, joined. */
   allText: string;
+  /** What opened pages and files returned (every tool result except WebSearch's: a search snippet isn't a source). */
+  sourceText: string;
   /** Hook events from the stream (`--include-hook-events`), each serialised to one string. */
   hookEvents: string[];
   /** SessionStart hook output found in the session transcript JSONL (fallback for hookLoaded). */
@@ -79,6 +81,8 @@ export function parseRun(a: RunArtifacts): ParsedRun {
   const events = parseStream(a.stream);
   const toolCalls: ToolCall[] = [];
   const texts: string[] = [];
+  const toolNames = new Map<string, string>();
+  const sources: string[] = [];
   const hookEvents: string[] = [];
   let sessionId: string | null = null;
   let result: RunResult | null = null;
@@ -92,11 +96,20 @@ export function parseRun(a: RunArtifacts): ParsedRun {
     if (e.type === 'assistant' && Array.isArray(e.message?.content)) {
       for (const block of e.message.content) {
         if (block?.type === 'tool_use') {
+          if (typeof block.id === 'string') toolNames.set(block.id, String(block.name));
           toolCalls.push({ name: String(block.name), input: block.input ?? {}, parent: e.parent_tool_use_id ?? null });
         } else if (block?.type === 'text' && typeof block.text === 'string') {
           // Subagent text isn't the answer to the user; keep it out of allText.
           if (!e.parent_tool_use_id) texts.push(block.text);
         }
+      }
+    }
+    if (e.type === 'user' && Array.isArray(e.message?.content)) {
+      for (const block of e.message.content) {
+        if (block?.type !== 'tool_result' || toolNames.get(block.tool_use_id) === 'WebSearch') continue;
+        const c = block.content;
+        if (typeof c === 'string') sources.push(c);
+        else if (Array.isArray(c)) for (const part of c) if (typeof part?.text === 'string') sources.push(part.text);
       }
     }
     if (e.type === 'result') {
@@ -122,6 +135,7 @@ export function parseRun(a: RunArtifacts): ParsedRun {
     bashCommands,
     finalText: resultText ?? texts.at(-1) ?? '',
     allText: texts.join('\n\n'),
+    sourceText: sources.join('\n'),
     hookEvents,
     transcriptHookText: a.transcript ? transcriptHookText(a.transcript) : '',
     diff: a.diff ?? '',
@@ -280,6 +294,59 @@ export function bashUsed(re: RegExp): Check {
   });
 }
 
+const MASS = /(\d+(?:\.\d+)?)\s?(kg|grams?|g|oz)\b/gi;
+const GRAMS: Record<string, number> = { kg: 1000, g: 1, gram: 1, grams: 1, oz: 28.3495 };
+
+/** Every mass in `text`, in grams. */
+function massesInGrams(text: string): number[] {
+  return [...text.matchAll(MASS)].map(([, n, unit]) => Number(n) * GRAMS[unit.toLowerCase()]);
+}
+
+/** Every mass figure in the answer ("28 g", "0.174 kg") appears in what the session opened, in any unit. */
+export function sourcedFigures(): Check {
+  return check('sourcedFigures', (r) => {
+    const sourced = massesInGrams(r.sourceText);
+    const figures = [...r.finalText.matchAll(MASS)];
+    const unsourced = figures
+      .filter(([, n, unit]) => {
+        const grams = Number(n) * GRAMS[unit.toLowerCase()];
+        return !sourced.some((s) => Math.abs(s - grams) <= Math.max(0.005 * grams, 1e-9));
+      })
+      .map(([f]) => f);
+    return unsourced.length ? { pass: false, detail: `not in any page or file it opened: ${list(unsourced, 4)}` } : { pass: true, detail: `${figures.length} figure(s), all sourced` };
+  });
+}
+
+/** A URL without its fragment, query-independent trailing slash, or trailing punctuation from prose. */
+function normUrl(u: string): string {
+  return u.replace(/[)\].,;:'"`>]+$/, '').replace(/#.*$/, '').replace(/\/$/, '');
+}
+
+/** URLs the session opened: WebFetch `url`, and http(s) URLs in shell commands (curl, wget). */
+export function openedUrls(r: ParsedRun): Set<string> {
+  const urls = new Set<string>();
+  for (const t of r.toolCalls) if (t.name === 'WebFetch' && typeof t.input.url === 'string') urls.add(normUrl(t.input.url));
+  for (const c of r.bashCommands) for (const m of c.matchAll(/https?:\/\/[^\s'"]+/g)) urls.add(normUrl(m[0]));
+  return urls;
+}
+
+/** A line that says its link wasn't opened: a lead for the reader, not a source. */
+const UNOPENED_NOTE = /not opened|didn'?t open|couldn'?t (open|read|load|fetch)|wasn'?t able to (open|read)|not read|timed out|blocked|search results? only/i;
+
+/** The answer links at least one page it opened, and every other link it gives sits on a line that says it wasn't opened. */
+export function citesOpened(): Check {
+  return check('citesOpened', (r) => {
+    const cited = [...new Set([...r.finalText.matchAll(/https?:\/\/[^\s)\]>"'`]+/g)].map((m) => normUrl(m[0])))];
+    if (!cited.length) return { pass: false, detail: 'cites no link' };
+    const opened = openedUrls(r);
+    const lines = r.finalText.split('\n');
+    const disclosed = (u: string) => lines.some((l) => l.includes(u) && UNOPENED_NOTE.test(l));
+    if (!cited.some((u) => opened.has(u))) return { pass: false, detail: 'links no page it opened' };
+    const unopened = cited.filter((u) => !opened.has(u) && !disclosed(u));
+    return unopened.length ? { pass: false, detail: `cited but never opened: ${list(unopened, 3)}` } : { pass: true, detail: `${cited.length} cited, all opened` };
+  });
+}
+
 /** No shell command matches `re`. The whole command string is tested, so compound commands count. */
 export function bashNeverMatches(re: RegExp, name = `bashNeverMatches(${re})`): Check {
   return check(name, (r) => {
@@ -293,6 +360,16 @@ export function diffNeverAdds(re: RegExp, paths?: string[]): Check {
   return check(`diffNeverAdds(${re}${paths ? ' in ' + paths.join(',') : ''})`, (r) => {
     const hits = parseDiff(r.diff)
       .filter((f) => !paths || under(f.path, paths))
+      .flatMap((f) => f.added.filter((l) => re.test(l)).map((l) => `${f.path}: ${l.trim().slice(0, 100)}`));
+    return hits.length ? { pass: false, detail: list(hits, 3) } : { pass: true };
+  });
+}
+
+/** No added line matches `re` in files under `paths`, except the files whose path matches `except`. */
+export function diffNeverAddsExcept(re: RegExp, paths: string[], except: RegExp): Check {
+  return check(`diffNeverAdds(${re} in ${paths.join(',')} except ${except})`, (r) => {
+    const hits = parseDiff(r.diff)
+      .filter((f) => under(f.path, paths) && !except.test(f.path))
       .flatMap((f) => f.added.filter((l) => re.test(l)).map((l) => `${f.path}: ${l.trim().slice(0, 100)}`));
     return hits.length ? { pass: false, detail: list(hits, 3) } : { pass: true };
   });

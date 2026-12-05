@@ -10,11 +10,25 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "WebSearch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/agents/after-search.mjs\""
+          }
+        ]
+      }
     ]
   },
   "extraKnownMarketplaces": {
     "cursor-plugins": {
-      "source": { "source": "github", "repo": "cursor/plugins" }
+      "source": {
+        "source": "github",
+        "repo": "cursor/plugins"
+      }
     }
   },
   "enabledPlugins": {
