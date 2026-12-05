@@ -1,6 +1,6 @@
 # ADR-nnnn: <decision title>
 
-- **Status:** Proposed | Accepted | Superseded by ADR-xxxx
+- **Status:** Proposed | Accepted | Accepted, amended by ADR-xxxx | Superseded by ADR-xxxx; after an in-place edit once accepted, also `Amended (YYYY-MM-DD, why)` (README.md)
 - **Date:** YYYY-MM-DD
 - **Deciders:**
 - **Traces to:** SYS-xx, RSK-xx

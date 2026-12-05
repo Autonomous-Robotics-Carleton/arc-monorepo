@@ -115,11 +115,10 @@ jobs:
           timeout: 60000 # 60 seconds
           customHeaders: '{"Authorization": "Bearer ${{ secrets.WATCHTOWER_TOKEN }}"}'
 
-  ros-test-waits:
-    # A job of its own, so a finding shows red without hiding the build's
-    # result: a fixed sleep added to a ROS test (tools/README.md). Only the
-    # lines the pull request adds are read.
-    if: github.event_name == 'pull_request'
+  nx-coverage:
+    # Every PR: each test file must belong to an Nx project, or
+    # `nx affected -t test` never runs it (tools/README.md). A job of its own,
+    # so a failure here never hides the build and test results above.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -127,8 +126,6 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # the diff is taken from the merge base with main
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
@@ -142,8 +139,42 @@ jobs:
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
-      - name: No fixed sleeps added to ROS tests
-        run: npx nx run ros-test-waits:check-added
+      - name: Every test file is in an Nx project
+        run: npx nx run nx-coverage:check
+
+  pr-checks:
+    # Checks on what a pull request changes, each an Nx project under
+    # tools/pr-checks/ with a pr-check target (tools/README.md#pr-checks). A job
+    # of its own, and main requires no status checks, so a failed check shows red
+    # on the pull request without blocking the merge or hiding the build's result.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the checks diff the pull request against its merge base
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Run every pr-check target
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: npx nx run-many -t pr-check
 
   dev-image:
     # The dev container image (ADR-0029), addressed by the hash of its inputs.
@@ -233,7 +264,11 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-      options: --user root # the runner's workspace isn't writable by the image's user
+      # --user root: the runner's workspace isn't writable by the image's user.
+      # seccomp=unconfined: the runner's Docker 29.4.2 blocks socketcall(2), which
+      # the 32-bit native_sim firmware's sockets use (actions/runner-images#14790).
+      # The job already has the host's Docker socket, so seccomp guarded nothing.
+      options: --user root --security-opt seccomp=unconfined
 
     steps:
       - name: Checkout repo

@@ -31,13 +31,14 @@ Node 22 (`.nvmrc`); pnpm via `corepack enable`. It's an Nx workspace: run things
 pnpm install
 npx nx show projects                     # every project (docs, web, systems, ros, sync-mcu, …), car-config
 npx nx affected -t lint test check build # what CI runs, for your changes
+npx nx run-many -t pr-check              # the pull request checks, on your branch (tools/README.md)
 npx nx check systems                     # validate systems/ (links, IDs, ADRs, verification)
 npx nx test systems-model
 npx nx dev docs                          # http://localhost:3000
 node tools/systems-ids.mts SYS-04 ADR-0012   # look up IDs (or a kind: RSK)
 ```
 
-Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses):
+Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses). From the host, `tools/dev-container.sh` runs a command in the same image, mounted as CI mounts it: `tools/dev-container.sh npx nx test ros` (Linux or WSL; `pnpm install` first).
 
 ```bash
 npx nx build sync-mcu && npx nx test sync-mcu   # three boards in one build; twister on native_sim
@@ -56,13 +57,14 @@ Claude Code loads [arc-mode](.claude/skills/arc-mode/SKILL.md) into every sessio
 - **Prove it on the real surface**: the sim (`.claude/skills/verify-sim/`) or nx targets, against a run on the base commit. "It compiles" isn't done.
 - **Label claims** measured, sourced (with the file or link) or inferred.
 - **Never answer from memory.** Open the file, datasheet or page and cite it. A search result isn't a source until you've opened it, and with no source, give no figure. A hook reminds the agent after every web search (`tools/agents/after-search.mjs`).
+- **Firmware and ROS through Nx.** A hook denies a Bash command that runs `colcon build|test`, `west build|twister` or `twister`, also inside `docker run` or `docker exec`, and names the Nx target to run instead (`tools/agents/raw-runner-guard.mjs`).
 
 ## Rules for `systems/`
 
 - **It wins.** If `architecture.md`, a README, code or anything else disagrees with a requirement, ADR or ICD in `systems/`, the `systems/` file is right. Flag the conflict; don't silently pick one.
 - **IDs**: `SYS-nn` and `LIM-nn` (requirements/system.md), `RSK-nn` (risks.md), `E-nn` (bom/electrical.md), `ADR-nnnn` (one file per decision in adr/). IDs are never reused; a dropped item keeps its row marked *Deleted*. Every mention of an ID must refer to one that's defined; `nx check systems` enforces it.
 - **Every number has a parent requirement.** Unknown values are written `TBD` (no value yet) or `TBC` (proposed, not confirmed), never "about".
-- **Never edit an accepted ADR's decision.** Write a new ADR that supersedes it, and record the supersession on both sides (`Status: Superseded by ADR-x` / `Supersedes: ADR-y`), plus the status in `adr/README.md`.
+- **Never rewrite an accepted ADR's decision.** Write a new ADR that supersedes or amends it, and record the link on both sides (`Status: Superseded by ADR-x` / `Supersedes: ADR-y`, or `amended by ADR-x` on the Status line / `Amends: ADR-y`), plus the status in `adr/README.md`. Any other edit to an accepted ADR records `Amended (YYYY-MM-DD, why)` on its Status line in the same change; only the Status line changes without one, and the `accepted-adrs` PR check flags an edit that has none.
 - **Don't make engineering decisions.** Aligning a doc with decisions already recorded is fine; choosing a part, value or design is the owner's call. Record new questions as open items instead.
 - Keep `systems/` free of site config: plain Markdown that reads well on GitHub. Use GitHub alerts (`> [!NOTE]`) rather than JSX.
 
@@ -82,7 +84,7 @@ Gotchas:
 - **`ground-station/protocol.md` is the contract** between the page, `helper.py`, `server.py` and the bridge and car_link in `simulator/`. A message change updates both sides and that file in the same commit. Values in it are provisional (TBC) until the car's teleop receiver is recorded in `systems/` (ADR-0015).
 - **The heartbeat chain is a safety path** (SYS-04): page → helper every 50 ms, helper → car_link at 50 Hz only while the page's are fresh, car_link stops the car after 0.15 s without one. Don't add anything that sends heartbeats or teleop on its own, keeps them going while the page is hidden, or hides a stop from the operator.
 - **The page is one file, `ground-station/web/index.html`**: no build step and no external requests. Its look follows the ground station design system, summarised in `ground-station/README.md` ("The page"): tokens in `:root`, lowercase labels, colour only for state, free-floating panels registered in `PANELS`. The product name is `arc ground station`, lowercase.
-- Neither folder is an Nx project yet: no CI builds or tests them, so run them and their tests by hand (`ground-station/run.sh`, `simulator/run.sh`; the Tests sections of their READMEs).
+- Both are Nx projects with a test target, so CI runs their tests when they change: `npx nx test ground-station` (Python 3, in a `.venv` like `run.sh` makes) and `npx nx test simulator` (builds the sim image, needs Docker). Neither is built or run by CI: run them by hand (`ground-station/run.sh`, `simulator/run.sh`).
 
 ## Docs site
 
@@ -107,6 +109,7 @@ Gotchas:
 - **Every new issue goes in #110.** A workflow (`.github/workflows/issue-index.yml`) adds it under "New, not sorted yet" with its labels. Whoever opened it then moves the line into its area section, with what it waits on (`- #123 (after #75)`), and adds the area label if it's missing.
 - Branch from `main`: `yourname/<type>/<issue>-<short-name>` (issue number optional).
 - [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): summary`, imperative, ≤ 72 chars. Scope is usually the project: `systems`, `systems-model`, `docs`, `web`, `ros`, `sync-mcu`, `vesc`, `firmware-in-loop`, `tools`, `devcontainer`, `experiments`, `hardware`, `platform`, `ci`. One logical change per commit.
+- **No AI attribution in commits.** The person who opens the PR is the author: no co-author trailer or "Generated with" line naming an AI tool (Claude, Copilot, Cursor, …). The `no-ai-attribution` PR check flags one in the PR's commits.
 - Rebase on `origin/main`; never merge `main` into a branch, and don't use GitHub's "Update branch" (it creates a merge commit).
 - PRs use the template in `.github/pull_request_template.md`. They're merged **once**, with "Rebase and merge" (or "Squash and merge" for messy branches). If a PR's commits are already on `main`, close it instead.
 - Check `git status` before committing: files already staged by `git mv` or `git rm` get swept into the next commit.

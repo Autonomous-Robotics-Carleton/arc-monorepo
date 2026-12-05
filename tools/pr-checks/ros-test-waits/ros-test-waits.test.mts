@@ -87,7 +87,7 @@ test('on a repository: fails on a commit that adds a sleep, passes on one that r
   git('commit', '-q', '-m', 'base');
   writeFileSync(file, 'import time\n\ndef test_x():\n    time.sleep(1.0)\n');
   git('commit', '-q', '-am', 'sleep');
-  const run = (base: string) => spawnSync(process.execPath, [SCRIPT, base], { cwd: repo, encoding: 'utf8' });
+  const run = (base: string) => spawnSync(process.execPath, [SCRIPT, base, 'HEAD'], { cwd: repo, encoding: 'utf8' });
 
   const bad = run('HEAD~1');
   assert.equal(bad.status, 1, bad.stderr);

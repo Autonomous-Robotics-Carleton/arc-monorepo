@@ -64,7 +64,7 @@ export function NxProjects() {
               <a href={`${repoBlob}${project.root}/project.json`}>
                 <code>{project.root}/</code>
               </a>
-              {container ? ': runs in the dev container (tag env:dev-container)' : ': runs on any machine with Node'}
+              {container ? ': runs in the dev container (tag env:dev-container)' : ': runs outside the dev container'}
               {project.implicitDependencies?.length
                 ? `; depends on ${project.implicitDependencies.join(', ')}`
                 : ''}

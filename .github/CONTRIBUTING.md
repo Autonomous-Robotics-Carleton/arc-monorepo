@@ -40,19 +40,19 @@ npx nx check systems              # check links and IDs in systems/
 npx nx affected -t lint test check build   # what CI runs, for whatever you changed
 ```
 
-Firmware and ROS (`sync-mcu`, `vesc`, `ros`, `firmware-in-loop`) are built in the dev container (ADR-0029: the supported path, and what CI uses): see **Dev setup** in the handbook.
+Firmware and ROS (`sync-mcu`, `vesc`, `ros`, `firmware-in-loop`) are built in the dev container (ADR-0029: the supported path, and what CI uses): see **Dev setup** in the handbook. From a Linux or WSL host, `tools/dev-container.sh` runs one command in the same image CI uses: `tools/dev-container.sh npx nx test ros`.
 
-Using Claude Code? The repo loads its agent mode, [arc-mode](../.claude/skills/arc-mode/SKILL.md), into every session when you trust the folder. It works on its own; it also uses the [pstack](https://github.com/cursor/plugins) plugin's playbooks if you add it once per clone:
+Using Claude Code? The repo loads its agent mode, [arc-mode](../.claude/skills/arc-mode/SKILL.md), into every session when you trust the folder. It works on its own; it also uses the [pstack](https://github.com/cursor/plugins) plugin's playbooks if you add it once per clone (`--scope local` records it in your own, git-ignored `.claude/settings.local.json`, so your clone stays clean):
 
 ```bash
-claude plugin install pstack@cursor-plugins --scope project
+claude plugin install pstack@cursor-plugins --scope local
 ```
 
 ## Making a change
 
 1. **Start from an issue.** Open work is indexed in [#110](https://github.com/Autonomous-Robotics-Carleton/arc-monorepo/issues/110); issues are labelled by area (`firmware`, `ros`, `electrical`, `mechanical`, `ground-station`, `safety`), and `needs-decision` or `blocked` when they can't start yet. For a new issue, use the issue forms: *Failure report* for any hardware or firmware failure during a run, *Bug* for software, *Proposal* for features and design changes. A new issue is added to #110 automatically, under "New, not sorted yet"; move it into its area there.
 2. **Branch from `main`** as `yourname/<type>/<issue>-<short-name>`, e.g. `jdoe/feat/42-imu-driver`. Leave out the issue number if there isn't one.
-3. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): summary` in the imperative, under 72 characters. The scope is usually the project: `systems`, `systems-model`, `docs`, `web`, `ros`, `sync-mcu`, `vesc`, `firmware-in-loop`, `tools`, `devcontainer`, `experiments`, `hardware`, `platform`, `ci`. One logical change per commit.
+3. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): summary` in the imperative, under 72 characters. The scope is usually the project: `systems`, `systems-model`, `docs`, `web`, `ros`, `sync-mcu`, `vesc`, `firmware-in-loop`, `tools`, `devcontainer`, `experiments`, `hardware`, `platform`, `ci`. One logical change per commit. You're the author of what you commit, whatever tools helped: a commit message has no co-author trailer or "Generated with" line for an AI tool (the `no-ai-attribution` pull request check flags one).
 
    ```
    docs(systems): ADR-0034 off-the-shelf motor controllers
@@ -61,7 +61,7 @@ claude plugin install pstack@cursor-plugins --scope project
    ```
 
 4. **Stay current by rebasing**, not merging: `git fetch origin && git rebase origin/main`, then `git push --force-with-lease`.
-5. **Open a PR** and fill in the template. Run `npx nx affected -t lint test check build` first. A change to `systems/` also affects the firmware and ROS projects, so run it in the dev container, or on the host with `--exclude='tag:env:dev-container'`; CI runs both.
+5. **Open a PR** and fill in the template. Run `npx nx affected -t lint test check build` first. A change to `systems/` also affects the firmware and ROS projects, so run it in the dev container (from the host: `tools/dev-container.sh npx nx affected -t check build test --exclude='*,!tag:env:dev-container'`, CI's dev-container job), and on the host with `--exclude='tag:env:dev-container'`; CI runs both.
 
 ## Code style
 
@@ -78,7 +78,7 @@ Never format `firmware/vesc/bldc/` (upstream VESC, ADR-0033) or generated code; 
 
 ## How PRs are accepted
 
-- CI passes.
+- CI passes. A red `pr-checks` job doesn't block the merge, but the PR fixes what it found or says why it's wrong.
 - A code owner approves (see [`.github/CODEOWNERS`](CODEOWNERS)): the software team for software paths; the systems lead for `systems/`, the safety code and everything else.
 - A change to a requirement, ICD or budget links the ADR or issue that justifies it.
 - A change to an ICD is approved by the owners on both sides of the interface.
@@ -92,7 +92,7 @@ The full rules are in [`systems/README.md`](../systems/README.md). The short ver
 
 - Every number has a parent requirement. Unknown values are `TBD` (no value yet) or `TBC` (proposed, not confirmed), never "about".
 - IDs (`SYS-nn`, `ADR-nnnn`, `RSK-nn`, …) are never reused.
-- An accepted ADR's decision is never edited. Write a new ADR that supersedes it.
+- An accepted ADR's decision is never rewritten. Write a new ADR that supersedes or amends it. Any other edit to an accepted ADR records `Amended (YYYY-MM-DD, why)` on its Status line ([`systems/adr/README.md`](../systems/adr/README.md)).
 - Nothing is fabbed, machined or bought until it passes `systems/reviews/fab-gate.md`.
 
 ## Rules for firmware

@@ -7,8 +7,11 @@
 // `# sleep-ok: <reason>` or `// sleep-ok: <reason>`. Exits 1 on a finding,
 // 2 on a usage error.
 //
-//   node tools/ros-test-waits/ros-test-waits.mts [<base>]  # added since the merge base with <base> (origin/main)
-//   npx nx run ros-test-waits:check-added
+//   node tools/pr-checks/ros-test-waits/ros-test-waits.mts [<base> [<head>]]
+//   npx nx run ros-test-waits:pr-check
+//
+// <base> defaults to $PR_BASE or origin/main, <head> to $PR_HEAD or HEAD; the
+// change is everything on <head> since its merge base with <base>.
 
 import { execFileSync } from 'node:child_process';
 
@@ -59,12 +62,12 @@ const escapeData = (s: string) => s.replace(/%/g, '%25').replace(/\r/g, '%0D').r
 const escapeProperty = (s: string) => escapeData(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
 
 function main(argv: string[]) {
-  if (argv.length > 1 || argv[0]?.startsWith('-')) {
-    console.error('usage: ros-test-waits.mts [<base>]');
+  if (argv.length > 2 || argv.some(a => a.startsWith('-'))) {
+    console.error('usage: ros-test-waits.mts [<base> [<head>]]');
     return 2;
   }
-  const base = argv[0] ?? 'origin/main';
-  const diff = execFileSync('git', ['diff', '-U0', '--no-prefix', '--no-color', '--no-ext-diff', `${base}...HEAD`, '--', 'ros/src'],
+  const [base = process.env.PR_BASE || 'origin/main', head = process.env.PR_HEAD || 'HEAD'] = argv;
+  const diff = execFileSync('git', ['diff', '-U0', '--no-prefix', '--no-color', '--no-ext-diff', `${base}...${head}`, '--', 'ros/src'],
     { encoding: 'utf8', maxBuffer: 1 << 28 });
   const findings = addedSleeps(diff);
   const message = 'waits a fixed time: wait for the condition instead (wait_until from arc_testing, or proc_output.assertWaitFor), '
@@ -75,7 +78,7 @@ function main(argv: string[]) {
     if (annotate) console.log(`::error file=${escapeProperty(f.path)},line=${f.line},title=Fixed sleep in a ROS test::${escapeData(message)}`);
   }
   if (findings.length) {
-    console.error(`\n${findings.length} fixed sleep(s) added to ROS tests since ${base} (tools/README.md, ROS test waits)`);
+    console.error(`\n${findings.length} fixed sleep(s) added to ROS tests since ${base} (tools/README.md, PR checks)`);
     return 1;
   }
   console.log(`ROS test waits: no fixed sleep added to a ROS test since ${base}`);

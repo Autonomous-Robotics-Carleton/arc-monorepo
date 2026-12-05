@@ -21,6 +21,8 @@ Switching to the simulator needs Docker Desktop running, as for [`simulator/`](.
 .venv/bin/python -m unittest discover -s tests
 ```
 
+From the repo root, `npx nx test ground-station` does the same (making `.venv` if needed); CI runs it when `ground-station/` changes.
+
 ## How it connects
 
 Two processes, two paths to the car. The full contract is [`protocol.md`](protocol.md).
