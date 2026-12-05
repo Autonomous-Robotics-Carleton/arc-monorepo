@@ -17,7 +17,10 @@ node_modules
 *.pem
 .env*.local
 .vercel
-.claude
+# Claude Code: shared skills and project settings are tracked; personal settings and worktrees aren't
+.claude/*
+!.claude/settings.json
+!.claude/skills/
 .altium-sync/
 .github/agents/
 .github/prompts/
