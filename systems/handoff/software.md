@@ -38,7 +38,7 @@ The starting point for anyone writing the car's software. It collects, per compo
   - Forwards every sample to the Orin within 0.25 ms over UDP, no batching (ADR-0024); MAVLink 2 sync link (ADR-0031).
   - Heartbeat watchdog, 150 ms (TBC) (SYS-04); safety envelope, 3 m/s default (SYS-22); any-corner stop within 20 ms (SYS-25, ADR-0035); steering loss stops the car (ADR-0038); stops latch until an e-stop cycle and a re-arm (ADR-0039).
   - The heartbeat reaches it only through the Orin (ICD-sync-link, open issue 3).
-  - Commands the controllers on classic CAN at 1 Mbit/s (ADR-0009); reads one 2 Mbit/s UART per controller (ADR-0034); steering on CAN-FD (ADR-0019).
+  - Commands the controllers on classic CAN at 1 Mbit/s (TBC; ADR-0009); reads one 2 Mbit/s UART per controller (ADR-0034); steering on CAN-FD (ADR-0019).
 - **What exists:** an application skeleton with one module per job. Only the sync link does anything: it exchanges `ARC_LINK_STATUS` with the Orin on `native_sim` and drops every other message. The safety module is a fail-safe stub (no motion allowed). Twister tests run on `native_sim`. The sync link isn't enabled on `nucleo_h723zg` (no Ethernet configuration).
 - **Requirements:** SYS-04, -07, -19, -22, -24, -25, -29, -33.
 - **Open:**

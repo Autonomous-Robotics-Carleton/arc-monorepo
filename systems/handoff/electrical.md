@@ -70,7 +70,7 @@ The starting point for the electrical engineer. It collects, per board, what's d
 - **Decided:**
   - STM32H723 + Ethernet PHY (ADR-0011); firmware on Zephyr (ADR-0017).
   - Time sync: µs-critical sensors timestamped in the sync MCU's clock; camera triggers and periodic pulses to each GenX320's Trigger In; Orin synced in software, PPS to an Orin GPIO as cross-check (ADR-0021).
-  - Active transport under ADR-0034: classic command CAN at 1 Mbit/s; four independent A50S UARTs at 2 Mbit/s 8N1, full ≥1 kHz status each; separate steering CAN-FD at its 1 / 5 Mbit/s baseline. One native FDCAN serves commands, the existing external MCP2518FD baseline serves steering; two native FDCAN are freed. Final pin/DMA map TBC.
+  - Active transport under ADR-0034: classic command CAN at 1 Mbit/s (TBC); four independent A50S UARTs at 2 Mbit/s 8N1, full ≥1 kHz status each; separate steering CAN-FD at its 1 / 5 Mbit/s baseline. One native FDCAN serves commands, the existing external MCP2518FD baseline serves steering; two native FDCAN are freed. Final pin/DMA map TBC.
   - SO-8 CAN transceivers with SIC drop-in; unpopulated split termination, common-mode choke and TVS footprints on the steering bus (ADR-0019).
   - I/O per the tally in `bom/electrical.md`:
     - 12 SPI devices (2 IMUs, 4 wheel encoders, 4 suspension angle sensors, 2 knuckle encoders), each with a data-ready or chip-select line as needed
@@ -164,6 +164,7 @@ The [wiring diagram and count schedule](../bom/motherboard-wiring.md) propose 17
 | Question | Who decides | Blocks |
 | --- | --- | --- |
 | **Grounding approval:** proposed ADR-0041 recommends a controlled power-return star with non-isolated communications, retaining a complete isolation alternative. Approve the return map / reference conductors and verify loaded ground offsets, CAN common-mode margins and UART logic/reference behavior using [bench checks](../tests/grounding-and-signal-integrity.md). Operating UART needs logic-level and parallel-return review; steering FD still needs common-mode qualification | EE (kunshpreet); separate safety reviewer TBD | Harness, transceiver choice, all boards |
+| **Command-bus bitrate** (ADR-0009): confirmed at 1 Mbit/s on 2026-10-08, questioned since, and TBC until decided. Nothing sets a rate yet: the A50S firmware we build (`a50s_v23c_12s`) keeps VESC's default of 500 kbit/s, and the sync MCU's CAN code is a stub. Pick the rate, then set it in the A50S firmware and the sync MCU's command FDCAN, and update `budgets/bus-load.csv`. At 500 kbit/s the estimated load doubles to 54.4% against the 70% ceiling | Systems lead (Shrikar Vempati); EE | A50S configuration, sync MCU CAN firmware, bus-load budget |
 | **Mass and CG** (SYS-16) | Mechanical | Power scenarios, bus clamp, pack choice |
 | Steering motor peak current | Mechanical (actuator design) | Steering switched output |
 | Aero fan power (SYS-15) | Capstone | Motor bus reserve |

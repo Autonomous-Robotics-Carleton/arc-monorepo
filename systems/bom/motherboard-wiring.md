@@ -35,7 +35,7 @@ flowchart TB
     SWITCH <-->|Ethernet| CARRIER
     POWER -->|Switched motor bus| DRIVE["Four bought A50S controllers on the deck"]
     SYNC <-->|Four independent 2 Mbit/s UARTs| DRIVE
-    SYNC -->|1 Mbit/s classic CAN commands| DRIVE
+    SYNC -->|1 Mbit/s TBC classic CAN commands| DRIVE
     POWER -->|Hardware ESTOP distribution - interface TBC| DRIVE
     DRIVE <-->|Phases, Hall and motor temperature| MOTORS["Four drive motors"]
     SYNC <-->|Separate CAN-FD steering link: 5 Mbit/s data| STEER["moteus-c1 steering controller"]
