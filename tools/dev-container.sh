@@ -16,8 +16,10 @@ image="${ARC_DEV_IMAGE:-ghcr.io/autonomous-robotics-carleton/arc-dev:latest}"
 
 args=(--rm --platform linux/amd64 -e NX_DAEMON=false)
 # Rootless Docker maps the container's root to your own user (AGENTS.md, Gotchas). Otherwise the
-# image's own user (uid 1000) writes the files, as in devcontainer.json.
-if docker info -f '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then args+=(--user root); fi
+# image's own user (uid 1000) writes the files, as in devcontainer.json; if your uid isn't 1000, run
+# as your uid and gid so the files stay yours.
+if docker info -f '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then args+=(--user root)
+elif [ "$(id -u)" != 1000 ]; then args+=(--user "$(id -u):$(id -g)"); fi
 if [ -t 0 ] && [ -t 1 ]; then args+=(-it); fi
 
 exec docker run "${args[@]}" -v "$root:/workspaces/arc-monorepo" -w /workspaces/arc-monorepo "$image" "$@"
