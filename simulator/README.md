@@ -31,6 +31,8 @@ The 2D top-down view and the driving controls are the ground station's ([`../gro
 docker run --rm --entrypoint /entrypoint.sh arc-sim python3 -m pytest -p no:cacheprovider /sim_ws/src/arc_sim/test
 ```
 
+From the repo root, `npx nx test simulator` builds the image and runs them; CI runs it when `simulator/` changes.
+
 ## Sensors
 
 Sensors are off until something subscribes to them, normally the ground station's sensor panels. Gazebo renders a sensor only while its topic has a subscriber, and every node between it and the ground station subscribes only while it has one too:

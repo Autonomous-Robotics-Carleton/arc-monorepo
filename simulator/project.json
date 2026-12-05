@@ -1,0 +1,13 @@
+{
+  "name": "simulator",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "simulator",
+        "command": "docker build -q -t arc-sim . && docker run --rm --entrypoint /entrypoint.sh arc-sim python3 -m pytest -p no:cacheprovider /sim_ws/src/arc_sim/test"
+      }
+    }
+  }
+}
