@@ -69,6 +69,20 @@ test('a change to the Status line alone passes: amended-by and superseded-by poi
   assert.deepEqual(check(r.dir, r.base, superseded), []);
 });
 
+test('changes to pointer fields alone pass: Amends, Supersedes, Superseded by, Traces to', () => {
+  const r = repo({ [ADR]: adr('Accepted') });
+  const head = r.commit({
+    [ADR]: adr('Accepted').replace('- **Traces to:** SYS-01', '- **Traces to:** SYS-01, SYS-04\n- **Amends:** ADR-0012 (names the watchdog)\n- **Supersedes:** ADR-0003'),
+  });
+  assert.deepEqual(check(r.dir, r.base, head), []);
+});
+
+test('a change to Deciders is not a pointer and needs a note', () => {
+  const r = repo({ [ADR]: adr('Accepted') });
+  const head = r.commit({ [ADR]: adr('Accepted', 'Zephyr.', 'Shri, Yufeng') });
+  assert.equal(check(r.dir, r.base, head).length, 1);
+});
+
 test('an earlier note does not cover a new edit', () => {
   const r = repo({ [ADR]: adr('Accepted. Amended (2026-11-01, fixes a link)') });
   const head = r.commit({ [ADR]: adr('Accepted. Amended (2026-11-01, fixes a link)', 'FreeRTOS.') });

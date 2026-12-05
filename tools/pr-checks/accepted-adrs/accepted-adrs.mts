@@ -2,8 +2,9 @@
 // The accepted-ADR check (systems/adr/README.md): an accepted ADR's decision is
 // never rewritten. A change may edit an ADR that is Accepted at its base only
 // if it also records "Amended (YYYY-MM-DD, why)" on that ADR's Status line; a
-// change to the Status line alone (an "amended by" or "superseded by" pointer)
-// needs no note. Exits 1 on a violation.
+// change to its pointer fields alone (Status, Amends, Supersedes, Superseded by,
+// Traces to: links to other records, not the decision) needs no note. Exits 1
+// on a violation.
 //
 //   node tools/pr-checks/accepted-adrs/accepted-adrs.mts [<base> [<head>]]
 //   npx nx run accepted-adrs:pr-check
@@ -16,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 export type Finding = { file: string; line: number; message: string };
 
 const STATUS = /^\s*[-*]\s+\*\*Status:\*\*(.*)$/;
+const POINTER = /^\s*[-*]\s+\*\*(?:Status|Amends|Supersedes|Superseded by|Traces to):\*\*/;
 const NOTE = /\bAmended \(\d{4}-\d{2}-\d{2}, \S/g;
 
 const statusOf = (text: string) => text.split('\n').map(l => l.match(STATUS)?.[1].trim()).find(s => s !== undefined) ?? '';
@@ -32,14 +34,14 @@ export function check(repo: string, base: string, head: string): Finding[] {
     if (!/^Accepted\b/.test(before)) return [];
     const after = statusOf(git('show', `${head}:${file}`));
     if (notes(after) > notes(before)) return [];
-    // the first changed line other than the Status line, in <head>'s numbering
+    // the first changed line other than a pointer field, in <head>'s numbering
     let line: number | undefined;
     let first: number | undefined;
     for (const d of git('diff', '-U0', from, head, '--', file).split('\n')) {
       const hunk = d.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
       if (hunk) line = Number(hunk[1]);
       else if (line === undefined) continue; // the file header
-      else if (/^[-+]/.test(d) && !STATUS.test(d.slice(1))) first ??= Math.max(line, 1);
+      else if (/^[-+]/.test(d) && !POINTER.test(d.slice(1))) first ??= Math.max(line, 1);
       if (line !== undefined && d.startsWith('+')) line++;
     }
     if (first === undefined) return [];
@@ -47,7 +49,7 @@ export function check(repo: string, base: string, head: string): Finding[] {
     return [{
       file,
       line: first,
-      message: `${id} is Accepted and this change edits it beyond its Status line without recording "Amended (YYYY-MM-DD, why)" on that line. An accepted decision is never rewritten: to change it, write a new ADR that amends or supersedes ${id}; for any other edit, add the note (systems/adr/README.md).`,
+      message: `${id} is Accepted and this change edits it beyond its pointer fields (Status, Amends, Supersedes, Superseded by, Traces to) without recording "Amended (YYYY-MM-DD, why)" on that line. An accepted decision is never rewritten: to change it, write a new ADR that amends or supersedes ${id}; for any other edit, add the note (systems/adr/README.md).`,
     }];
   });
 }

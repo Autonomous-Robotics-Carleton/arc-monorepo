@@ -4,7 +4,7 @@ Copy `0000-template.md` to the next number.
 
 An accepted ADR's decision is never rewritten. To change it, write a new ADR that supersedes or amends it, and record the link on both sides and in the table below: `Supersedes: ADR-y` on the new ADR and `Superseded by ADR-x` as the old one's status, or `Amends: ADR-y` on the new ADR and `amended by ADR-x` on the old one's Status line (ADR-0055 and ADR-0039 show the pattern).
 
-Any other edit to an accepted ADR, such as a fixed link or a clarification that leaves the decision as it was, records `Amended (YYYY-MM-DD, why)` on its Status line in the same change. Only the Status line itself changes without one. The `accepted-adrs` pull request check flags an edit with no new note ([tools](../../tools/README.md#pr-checks)); whether a noted edit left the decision as it was is the reviewer's call.
+Any other edit to an accepted ADR, such as a fixed link or a clarification that leaves the decision as it was, records `Amended (YYYY-MM-DD, why)` on its Status line in the same change. Only its pointer fields (Status, `Amends:`, `Supersedes:`, `Superseded by:`, `Traces to:`) change without one. The `accepted-adrs` pull request check flags an edit with no new note ([tools](../../tools/README.md#pr-checks)); whether a noted edit left the decision as it was is the reviewer's call.
 
 The ADRs marked *backfilled* record decisions made before this process existed. Their rationale is taken from `architecture.md` only. The options and criteria sections still need the reasoning from whoever made the call.
 
