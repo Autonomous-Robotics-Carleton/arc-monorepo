@@ -90,7 +90,7 @@ The maintainer merges with **Rebase and merge** when every commit is a clean, me
 
 The full rules are in [`systems/README.md`](../systems/README.md). The short version:
 
-- Every number has a parent requirement. Unknown values are `TBD` (no value yet) or `TBC` (proposed, not confirmed), never "about".
+- Every number has a parent requirement. An unsettled value keeps its number and is marked `TBD` (not settled yet) or `TBC` (proposed, waiting for confirmation): `5 ms (TBC)`, never `~5 ms` or "about 5 ms". A bare `TBD` is only for a value with no number at all.
 - IDs (`SYS-nn`, `ADR-nnnn`, `RSK-nn`, …) are never reused.
 - An accepted ADR's decision is never rewritten. Write a new ADR that supersedes or amends it. Any other edit to an accepted ADR records `Amended (YYYY-MM-DD, why)` on its Status line ([`systems/adr/README.md`](../systems/adr/README.md)).
 - Nothing is fabbed, machined or bought until it passes `systems/reviews/fab-gate.md`.

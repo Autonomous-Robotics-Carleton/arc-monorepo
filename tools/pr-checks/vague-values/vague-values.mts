@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// The vague-values check (systems/README.md, rule 4): a value is exact, or
-// marked unknown with TBD (no value yet) or TBC (proposed, not confirmed),
-// never "about". It fails a change that adds a value written as "~150 ms",
+// The vague-values check (systems/README.md, rule 4): a value is exact, or keeps
+// its number marked TBD (not settled yet) or TBC (proposed, waiting for
+// confirmation), as in "5 ms (TBC)", never "about". It fails a change that adds a value written as "~150 ms",
 // "about 4 s", "around 12", "approximately 5 A", "approx. 3" or "roughly 2" to
 // the files that state what the car must meet (SCOPE), unless the same table
 // cell, CSV field or sentence says TBD or TBC. A share ("~30% of the link") and
@@ -53,7 +53,7 @@ export function check(repo: string, base: string, head: string): Finding[] {
       else findings.push({
         file,
         line: a.line,
-        message: `"${a.value}" is a vague value. Write it exactly, with its unit, or mark it unknown in the same cell or sentence: TBD for no value yet, TBC for a proposed value, with who settles it (systems/README.md, rule 4).`,
+        message: `"${a.value}" is a vague value. Keep the number, drop the "~" or "about", and mark it in the same cell or sentence: "5 ms (TBC)" for a proposed value, "5 ms (TBD)" for one not settled yet, with who settles it (systems/README.md, rule 4).`,
       });
     }
     removed = [];
