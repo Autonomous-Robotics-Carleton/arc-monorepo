@@ -176,7 +176,7 @@ An experiment reads the measurements above and publishes one `DriveCommand` (ADR
 | `takeover_speed`, `takeover_steer` | 0.1 m/s, 0.05 rad (TBC) | Past stick drift, well below a deliberate push |
 | Tick | 10 ms (TBC) | How often the zero command goes out, and how late a timeout can be noticed |
 
-What else stops the car: `arc_control` handles a source that goes silent. `arc_control` itself going silent while heartbeats still arrive is open issue 9 (#198); the operator link going down is `arc_safety`'s and the sync MCU's watchdog's (SYS-04).
+What else stops the car: `arc_control` handles a source that goes silent. `arc_control` itself going silent while heartbeats still arrive is open issue 9 (#198, proposed in ADR-0058); the operator link going down is `arc_safety`'s and the sync MCU's watchdog's (SYS-04).
 
 ## The messages (`arc_msgs`)
 
@@ -219,7 +219,7 @@ What else stops the car: `arc_control` handles a source that goes silent. `arc_c
 6. What the dashboard shows beyond the estimate, such as a map or a planned path (#91). Those are experiment outputs (ADR-0048); a shared convention for them is for later.
 7. Node names aren't authenticated, and any laptop on the team network running ROS in the car's domain can see and publish the car's topics. Limiting discovery to the Orin (`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`) would close that, at the cost of running `ros2` tools from a laptop; SROS2 would be real access control.
 8. Ground velocity (SYS-10, ADR-0014): who writes the node, its frame, and whether the ground camera's raw frames, up to 240 fps, go on the ROS graph at all or only into that node (SYS-24's 50% margin).
-9. When drive commands stop: ICD-sync-link doesn't say what the sync MCU does when `ARC_DRIVE_COMMAND` stops arriving while heartbeats still do. The latest command wins, so if `arc_control` dies the car could hold its last speed. Either the sync MCU gets a timeout for it (ICD-sync-link), or the car backend sends a zero command after a silence (TBC).
+9. When drive commands stop: ICD-sync-link doesn't say what the sync MCU does when `ARC_DRIVE_COMMAND` stops arriving while heartbeats still do. The latest command wins, so if `arc_control` dies the car could hold its last speed. Either the sync MCU gets a timeout for it (ICD-sync-link), or the car backend sends a zero command after a silence (TBC). **Proposed in ADR-0058 (#198):** the sync MCU's timeout (ICD-sync-link, open issue 8), and the car backend never makes up a drive command. It sends each `/car/cmd/drive` message once as it arrives, and it sends nothing when the topic has no publisher or the wrong ones (replacing the `/car/cmd/drive` row of "One publisher per command"). Open until ADR-0058 is accepted.
 10. Who publishes `/joint_states`, once calibrated angles exist (#143).
 11. Every log records the car configuration it ran with (#143), so a run can be read later.
 12. Braking while turning: the zero command brakes as hard as the envelope allows on the steering it had, and braking hard in a tight turn can skid. Whether the envelope should limit braking by steering angle is for the envelope on the sync MCU (SYS-22).

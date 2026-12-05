@@ -67,3 +67,4 @@ The ADRs marked *backfilled* record decisions made before this process existed. 
 | [0055](0055-every-estop-press-latches.md) | Every e-stop press latches the stop, fault or not; driving resumes after the release, the power-on checks and the operator's re-arm | Accepted |
 | [0056](0056-logging-profiles.md) | Each run logs a profile: everything but camera images by default, images when a run asks | Accepted |
 | [0057](0057-estop-delay-and-mass.md) | E-stop delay T of 2.8 s, sized from the speed cap; 4.2 kg nominal mass, 5 kg where it's the safe side | Accepted |
+| [0058](0058-drive-command-loss-stop.md) | When drive commands stop but heartbeats don't, the sync MCU brakes and holds the stop until the operator re-arms | Proposed |
