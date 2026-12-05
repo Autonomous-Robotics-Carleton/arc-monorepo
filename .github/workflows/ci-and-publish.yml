@@ -203,7 +203,11 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-      options: --user root # the runner's workspace isn't writable by the image's user
+      # --user root: the runner's workspace isn't writable by the image's user.
+      # seccomp=unconfined: the runner's Docker 29.4.2 blocks socketcall(2), which
+      # the 32-bit native_sim firmware's sockets use (actions/runner-images#14790).
+      # The job already has the host's Docker socket, so seccomp guarded nothing.
+      options: --user root --security-opt seccomp=unconfined
 
     steps:
       - name: Checkout repo
