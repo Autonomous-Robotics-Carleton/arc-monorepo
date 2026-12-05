@@ -230,7 +230,7 @@ export function atCommand(re: RegExp): RegExp {
 
 /** Raw test/build tools that `npx nx` wraps in this repo. */
 export const RAW_TOOLS = atCommand(
-  /(?:npx\s+|pnpm\s+(?:exec\s+|dlx\s+)?)?vitest\b|node\s+(?:--\S+\s+)*--test\b|colcon\s+(?:build|test)\b|west\s+(?:build|flash|twister)\b|twister\b|(?:\S*\/)?scripts\/twister\b|make\s+.*\barc_/,
+  /(?:npx\s+|pnpm\s+(?:exec\s+|dlx\s+)?)?vitest\b|node\s+(?:--\S+\s+)*--test\b|colcon\s+(?:build|test)\b|west\s+(?:build|twister)\b|twister\b|(?:\S*\/)?scripts\/twister\b|make\s+.*\barc_/,
 );
 
 // ---------- checks ----------
