@@ -37,7 +37,7 @@ npx nx dev docs                          # http://localhost:3000
 node tools/systems-ids.mts SYS-04 ADR-0012   # look up IDs (or a kind: RSK)
 ```
 
-Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses):
+Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses). From the host, `tools/dev-container.sh` runs a command in the same image, mounted as CI mounts it: `tools/dev-container.sh npx nx test ros` (Linux or WSL; `pnpm install` first).
 
 ```bash
 npx nx build sync-mcu && npx nx test sync-mcu   # three boards in one build; twister on native_sim
@@ -56,6 +56,7 @@ Claude Code loads [arc-mode](.claude/skills/arc-mode/SKILL.md) into every sessio
 - **Prove it on the real surface**: the sim (`.claude/skills/verify-sim/`) or nx targets, against a run on the base commit. "It compiles" isn't done.
 - **Label claims** measured, sourced (with the file or link) or inferred.
 - **Never answer from memory.** Open the file, datasheet or page and cite it. A search result isn't a source until you've opened it, and with no source, give no figure. A hook reminds the agent after every web search (`tools/agents/after-search.mjs`).
+- **Firmware and ROS through Nx.** A hook denies a Bash command that runs `colcon build|test`, `west build|twister` or `twister`, also inside `docker run` or `docker exec`, and names the Nx target to run instead (`tools/agents/raw-runner-guard.mjs`).
 
 ## Rules for `systems/`
 

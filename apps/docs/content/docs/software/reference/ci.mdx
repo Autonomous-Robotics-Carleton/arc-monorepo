@@ -11,7 +11,7 @@ The workflows are in [`.github/workflows/`](../../../../../../.github/workflows/
 
 | Job | Runs on | What |
 | --- | --- | --- |
-| `test-and-build` | GitHub's Ubuntu runner | `npx nx affected -t lint test check build --exclude='tag:env:dev-container'`: the docs site, the website, `systems/` and its library, the agent setup (`agents`: arc-mode's skills, settings and hook), the ground station's tests and the simulator's (in the sim image, which it builds). When `systems/` changed, it also checks the HTML pages in `systems/`. On every run, whatever changed, the split check (ADR-0047): code above the split, outside tests, never branches on the target ([Tools](../../../../../../tools/README.md#split-check)) |
+| `test-and-build` | GitHub's Ubuntu runner | `npx nx affected -t lint test check build --exclude='tag:env:dev-container'`: the docs site, the website, `systems/` and its library, the agent setup (`agents`: arc-mode's skills, settings and hooks), the ground station's tests and the simulator's (in the sim image, which it builds). When `systems/` changed, it also checks the HTML pages in `systems/`. On every run, whatever changed, the split check (ADR-0047): code above the split, outside tests, never branches on the target ([Tools](../../../../../../tools/README.md#split-check)) |
 | `nx-coverage` | GitHub's Ubuntu runner | On every run, whatever changed: every test file belongs to an Nx project, since `nx affected -t test` runs no other ([Tools](../../../../../../tools/README.md#nx-coverage-check)). A job of its own, so its failure doesn't mark the build and tests red |
 | `dev-image` | GitHub's Ubuntu runner | Picks the dev container image for this branch: it's tagged by a hash of `.devcontainer/` and `firmware/sync-mcu/west.yml`, and built and smoke-tested only if that tag doesn't exist yet. A pull request that changes the image is tested in its own image. Pull requests from forks can't push images, so they use `:latest` |
 | `dev-container` | Inside that image | `npx nx affected -t check build test` for the projects tagged `env:dev-container`: the sync MCU firmware for all three boards (`native_sim`, `nucleo_h723zg`, `arc_sync`), the VESC firmware, ROS on amd64 and the firmware-in-the-loop test |
@@ -19,7 +19,7 @@ The workflows are in [`.github/workflows/`](../../../../../../.github/workflows/
 
 On pushes to `main`, it also publishes the dev container image as `:latest`, which `devcontainer.json` uses as its build cache, and, when the docs site is affected, builds its image and updates [docs.arcarleton.ca](https://docs.arcarleton.ca).
 
-A change to `.devcontainer/` alone affects no Nx project, so CI only smoke-tests the new image. Build and test the firmware and ROS in it yourself: `npx nx run-many -t build test -p sync-mcu vesc ros firmware-in-loop`.
+A change to `.devcontainer/` alone affects no Nx project, so CI only smoke-tests the new image. Build and test the firmware and ROS in it yourself: `npx nx run-many -t build test -p sync-mcu vesc ros firmware-in-loop`. From the host, prefix it with `ARC_DEV_IMAGE=<the new image> tools/dev-container.sh` to run it there.
 
 ## Other workflows
 
@@ -31,4 +31,11 @@ A change to `.devcontainer/` alone affects no Nx project, so CI only smoke-tests
 
 ## Before you push
 
-Run what CI runs: `npx nx affected -t lint test check build` on your machine, and the firmware and ROS targets in the dev container. Every project's commands: [Projects and commands](./projects.mdx).
+Run what CI runs: `npx nx affected -t lint test check build --exclude='tag:env:dev-container'` on your machine, like `test-and-build`, and the firmware and ROS targets in the dev container, like `dev-container`. From a Linux or WSL host, [`tools/dev-container.sh`](../../../../../../tools/dev-container.sh) runs a command in the same image, with the repo mounted where CI mounts it:
+
+```sh
+tools/dev-container.sh npx nx affected -t check build test --exclude='*,!tag:env:dev-container'
+tools/dev-container.sh npx nx test ros   # or one project
+```
+
+Every project's commands: [Projects and commands](./projects.mdx).
