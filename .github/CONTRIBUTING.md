@@ -42,6 +42,12 @@ npx nx affected -t lint test check build   # what CI runs, for whatever you chan
 
 Firmware and ROS (`sync-mcu`, `vesc`, `ros`, `firmware-in-loop`) are built in the dev container (ADR-0029: the supported path, and what CI uses): see **Dev setup** in the handbook.
 
+Using Claude Code? The repo loads its agent mode, [arc-mode](../.claude/skills/arc-mode/SKILL.md), into every session when you trust the folder. It works on its own; it also uses the [pstack](https://github.com/cursor/plugins) plugin's playbooks if you add it once per clone:
+
+```bash
+claude plugin install pstack@cursor-plugins --scope project
+```
+
 ## Making a change
 
 1. **Start from an issue.** Open work is indexed in [#110](https://github.com/Autonomous-Robotics-Carleton/arc-monorepo/issues/110); issues are labelled by area (`firmware`, `ros`, `electrical`, `mechanical`, `ground-station`, `safety`), and `needs-decision` or `blocked` when they can't start yet. For a new issue, use the issue forms: *Failure report* for any hardware or firmware failure during a run, *Bug* for software, *Proposal* for features and design changes. A new issue is added to #110 automatically, under "New, not sorted yet"; move it into its area there.
