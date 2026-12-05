@@ -1,6 +1,6 @@
 # tools
 
-Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22.18, which runs TypeScript directly): the `systems/` checker and ID lookup, interface code generation, VESC firmware vendoring, running firmware and ROS targets in the dev container from the host, the firmware-in-the-loop test, the split check, the Nx coverage check and the coding-agent setup.
+Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22.18, which runs TypeScript directly): the `systems/` checker and ID lookup, interface code generation, VESC firmware vendoring, running firmware and ROS targets in the dev container from the host, the firmware-in-the-loop test, the split check, the Nx coverage check, the PR checks and the coding-agent setup.
 
 | Script | What |
 | --- | --- |
@@ -12,6 +12,7 @@ Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22
 | `renode/` | Runs the sync MCU firmware's `nucleo_h723zg` build in Renode (#178): a NUCLEO-H723ZG platform, `nucleo_h723zg.repl`, and `nucleo_h723zg.resc` to load the ELF. Renode isn't in the dev container; findings in `systems/software/renode-investigation.md` |
 | `dev-container.sh` | Runs a command in the dev container image from the host, as CI's dev-container job does (the repo at `/workspaces/arc-monorepo`): `tools/dev-container.sh npx nx test ros`. Uses the host's `node_modules`, so Linux or WSL hosts only; `ARC_DEV_IMAGE` picks another image (default `arc-dev:latest`, main's) |
 | `gen-interfaces.sh` | Generates code from the machine-readable ICDs: the sync-link MAVLink code from `systems/icd/sync-link.xml` (ADR-0031) and the command-bus CAN code from `systems/icd/can-command.dbc`, into the sync MCU firmware and (MAVLink only) the ROS car backend. Needs the dev container's pymavlink and cantools. `--check` is `nx check sync-mcu` and `nx check ros` |
+| `pr-checks/` | Checks on what a pull request changes, one Nx project per check, each with a `pr-check` target; the `pr-checks` CI job runs them on every pull request. [Below](#pr-checks) |
 | `split-check/` | The split check (ADR-0047): fails if code above the split branches on which target it's on. `nx check split-check`, on every PR; [below](#split-check) |
 | `nx-coverage/` | The Nx coverage check: fails if a test file is outside every Nx project. `nx check nx-coverage`, on every PR; [below](#nx-coverage-check) |
 | `agents/` | The coding-agent setup (arc-mode): `after-search.mjs` reminds the agent after every web search that a result is a lead, not a source; `raw-runner-guard.mjs` denies a Bash command that runs `colcon build\|test`, `west build\|twister` or `twister` (also inside `docker run`/`exec`) and names the Nx target instead; `session-start.mjs` is the Claude Code SessionStart hook (plain JavaScript, so any Node the teammate has can run it) in `.claude/settings.json`, which loads `.claude/skills/arc-mode/SKILL.md` into every session; `check-agents.mts` checks the skills in `.claude/skills/` (Agent Skills frontmatter, relative links), the files `.claude/settings.json`'s hooks run, the `.gitignore` rules that keep personal `.claude/` files out of git, and the hook's output. `nx check agents`, `nx test agents` |
@@ -47,3 +48,15 @@ npx nx test nx-coverage    # its own tests
 ```
 
 **If it fails,** add a `project.json` with a `test` target to the folder that holds the tests (`ground-station/project.json` and `simulator/project.json` are small examples), and tag it `env:dev-container` if it needs the dev container's toolchains. CI runs it in its own job, `nx-coverage`.
+
+## PR checks
+
+Checks on what a pull request changes, rather than on the whole tree. Each reads only the commits and lines the pull request adds since it left `main`, so a mistake already on `main` doesn't fail every pull request after it. Each check is an Nx project in `pr-checks/<name>/` with a `pr-check` target and a `test` target, and its rule is at the top of its script.
+
+```bash
+npx nx show projects --with-target pr-check   # the checks
+npx nx run-many -t pr-check                   # every check, on your branch against origin/main
+npx nx run <name>:pr-check <base> <head>      # one check, on any range
+```
+
+A check compares `<head>` (default `$PR_HEAD`, else `HEAD`) with its merge base with `<base>` (default `$PR_BASE`, else `origin/main`). The `pr-checks` CI job sets both from the pull request. It's a job of its own and not a required check, so a red one shows on the pull request without blocking the merge or hiding the build's result. Fix what it found, or say in the pull request why it's wrong. A new check is a folder with its script, its tests and a `project.json` with both targets.

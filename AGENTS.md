@@ -31,6 +31,7 @@ Node 22 (`.nvmrc`); pnpm via `corepack enable`. It's an Nx workspace: run things
 pnpm install
 npx nx show projects                     # every project (docs, web, systems, ros, sync-mcu, …), car-config
 npx nx affected -t lint test check build # what CI runs, for your changes
+npx nx run-many -t pr-check              # the pull request checks, on your branch (tools/README.md)
 npx nx check systems                     # validate systems/ (links, IDs, ADRs, verification)
 npx nx test systems-model
 npx nx dev docs                          # http://localhost:3000
@@ -63,7 +64,7 @@ Claude Code loads [arc-mode](.claude/skills/arc-mode/SKILL.md) into every sessio
 - **It wins.** If `architecture.md`, a README, code or anything else disagrees with a requirement, ADR or ICD in `systems/`, the `systems/` file is right. Flag the conflict; don't silently pick one.
 - **IDs**: `SYS-nn` and `LIM-nn` (requirements/system.md), `RSK-nn` (risks.md), `E-nn` (bom/electrical.md), `ADR-nnnn` (one file per decision in adr/). IDs are never reused; a dropped item keeps its row marked *Deleted*. Every mention of an ID must refer to one that's defined; `nx check systems` enforces it.
 - **Every number has a parent requirement.** Unknown values are written `TBD` (no value yet) or `TBC` (proposed, not confirmed), never "about".
-- **Never edit an accepted ADR's decision.** Write a new ADR that supersedes it, and record the supersession on both sides (`Status: Superseded by ADR-x` / `Supersedes: ADR-y`), plus the status in `adr/README.md`.
+- **Never rewrite an accepted ADR's decision.** Write a new ADR that supersedes or amends it, and record the link on both sides (`Status: Superseded by ADR-x` / `Supersedes: ADR-y`, or `amended by ADR-x` on the Status line / `Amends: ADR-y`), plus the status in `adr/README.md`. Any other edit to an accepted ADR records `Amended (YYYY-MM-DD, why)` on its Status line in the same change; only the Status line changes without one, and the `accepted-adrs` PR check flags an edit that has none.
 - **Don't make engineering decisions.** Aligning a doc with decisions already recorded is fine; choosing a part, value or design is the owner's call. Record new questions as open items instead.
 - Keep `systems/` free of site config: plain Markdown that reads well on GitHub. Use GitHub alerts (`> [!NOTE]`) rather than JSX.
 
