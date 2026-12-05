@@ -239,6 +239,8 @@ source ros/install/setup.bash
 ros2 launch arc_bringup platform.launch.py target:=sim sim:=gym   # or gazebo, webots; or target:=replay, car; sensors:=lidar|stereo|all
 ```
 
+From a Linux or WSL terminal outside the editor, `tools/dev-container.sh` runs one command in the same image, the way CI does: `tools/dev-container.sh npx nx test ros`. It uses the repo's `node_modules`, so run `pnpm install` first.
+
 Flashing a NUCLEO-H723ZG from your own computer: see `firmware/sync-mcu/README.md`.
 
 Everything is scaffolding so far: it builds and starts, and the sync MCU and ROS link up, but nothing else is implemented yet.

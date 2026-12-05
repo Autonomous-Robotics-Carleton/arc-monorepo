@@ -37,7 +37,7 @@ npx nx dev docs                          # http://localhost:3000
 node tools/systems-ids.mts SYS-04 ADR-0012   # look up IDs (or a kind: RSK)
 ```
 
-Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses):
+Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses). From the host, `tools/dev-container.sh` runs a command in the same image, mounted as CI mounts it: `tools/dev-container.sh npx nx test ros` (Linux or WSL; `pnpm install` first).
 
 ```bash
 npx nx build sync-mcu && npx nx test sync-mcu   # three boards in one build; twister on native_sim

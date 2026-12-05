@@ -1,6 +1,6 @@
 # tools
 
-Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22.18, which runs TypeScript directly): the `systems/` checker and ID lookup, interface code generation, VESC firmware vendoring, the firmware-in-the-loop test, the split check and the coding-agent setup.
+Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22.18, which runs TypeScript directly): the `systems/` checker and ID lookup, interface code generation, VESC firmware vendoring, running firmware and ROS targets in the dev container from the host, the firmware-in-the-loop test, the split check and the coding-agent setup.
 
 | Script | What |
 | --- | --- |
@@ -10,6 +10,7 @@ Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22
 | `vesc-upstream.sh` | Imports and updates the vendored VESC firmware (ADR-0033): `import\|update <ref>`; stages the result without committing; exits 2 on conflicts |
 | `firmware-in-loop/` | Phase 6 of `systems/software/setup-plan.md`: the sync MCU firmware on `native_sim` and the ROS car backend link up over UDP; `nx test firmware-in-loop` |
 | `renode/` | Runs the sync MCU firmware's `nucleo_h723zg` build in Renode (#178): a NUCLEO-H723ZG platform, `nucleo_h723zg.repl`, and `nucleo_h723zg.resc` to load the ELF. Renode isn't in the dev container; findings in `systems/software/renode-investigation.md` |
+| `dev-container.sh` | Runs a command in the dev container image from the host, as CI's dev-container job does (the repo at `/workspaces/arc-monorepo`): `tools/dev-container.sh npx nx test ros`. Uses the host's `node_modules`, so Linux or WSL hosts only; `ARC_DEV_IMAGE` picks another image (default `arc-dev:latest`, main's) |
 | `gen-interfaces.sh` | Generates code from the machine-readable ICDs: the sync-link MAVLink code from `systems/icd/sync-link.xml` (ADR-0031) and the command-bus CAN code from `systems/icd/can-command.dbc`, into the sync MCU firmware and (MAVLink only) the ROS car backend. Needs the dev container's pymavlink and cantools. `--check` is `nx check sync-mcu` and `nx check ros` |
 | `split-check/` | The split check (ADR-0047): fails if code above the split branches on which target it's on. `nx check split-check`, on every PR; [below](#split-check) |
 | `agents/` | The coding-agent setup (arc-mode): `after-search.mjs` reminds the agent after every web search that a result is a lead, not a source; `session-start.mjs` is the Claude Code SessionStart hook (plain JavaScript, so any Node the teammate has can run it) in `.claude/settings.json`, which loads `.claude/skills/arc-mode/SKILL.md` into every session; `check-agents.mts` checks the skills in `.claude/skills/` (Agent Skills frontmatter, relative links), the files `.claude/settings.json`'s hooks run, the `.gitignore` rules that keep personal `.claude/` files out of git, and the hook's output. `nx check agents`, `nx test agents` |
