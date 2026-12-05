@@ -1,0 +1,13 @@
+{
+  "name": "ground-station",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "ground-station",
+        "command": "python3 -m venv .venv && .venv/bin/pip install -q --disable-pip-version-check -r requirements.txt && .venv/bin/python -m unittest discover -s tests"
+      }
+    }
+  }
+}
