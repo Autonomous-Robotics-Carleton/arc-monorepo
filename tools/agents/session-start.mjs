@@ -101,7 +101,7 @@ export function sessionContext(opts) {
   const pstack = opts.pstackOff ? undefined : findPstack(opts.configDir);
   const pstackLine = pstack
     ? `pstack poteto-mode: ${pstack}\n`
-    : `pstack: not installed. arc-mode works without it; to add it: claude plugin install ${PSTACK_PLUGIN} --scope project\n`;
+    : `pstack: not installed. arc-mode works without it; to add it: claude plugin install ${PSTACK_PLUGIN} --scope local\n`;
 
   try {
     const body = stripFrontmatter(readFileSync(skillFile, 'utf8'));
