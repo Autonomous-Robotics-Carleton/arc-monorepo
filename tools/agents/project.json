@@ -1,0 +1,15 @@
+{
+  "name": "agents",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "check": {
+      "command": "node tools/agents/check-agents.mts",
+      "cache": false,
+      "inputs": ["default", "{workspaceRoot}/.claude/**/*", "{workspaceRoot}/.gitignore"]
+    },
+    "test": {
+      "command": "node --test 'tools/agents/*.test.mts' 'tools/agents/evals/*.test.mts'",
+      "inputs": ["default", "{workspaceRoot}/.claude/**/*", "{workspaceRoot}/.gitignore"]
+    }
+  }
+}
