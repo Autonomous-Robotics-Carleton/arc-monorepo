@@ -77,7 +77,7 @@ class TestReplayLog(unittest.TestCase):
                                   timeout=30)
         proc_output.assertWaitFor("Subscribed to topic '/diagnostics'", timeout=30)
         # time for discovery to find the player's publishers, had they not been left out
-        time.sleep(4.0)
+        time.sleep(4.0)  # sleep-ok: watching for what mustn't happen
         topics = subscribed(proc_output)
         for topic in (*REPLAYED, '/clock'):
             self.assertNotIn(topic, topics)

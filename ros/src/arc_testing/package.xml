@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>arc_testing</name>
+  <version>0.0.0</version>
+  <description>For the workspace's tests only: wait until a condition holds, spinning a node while waiting if the test has one, and fail with what it waited for, in place of a fixed sleep.</description>
+  <maintainer email="devlead@arcarleton.ca">ARC</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>std_msgs</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

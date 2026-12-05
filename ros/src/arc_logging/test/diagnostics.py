@@ -1,13 +1,15 @@
 """For the launch tests: wait for arc_logging's status on /diagnostics."""
 
-import time
-
-from diagnostic_msgs.msg import DiagnosticArray
+from arc_testing import wait_until
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
 import rclpy
+
+LEVELS = {DiagnosticStatus.OK: 'OK', DiagnosticStatus.WARN: 'WARN',
+          DiagnosticStatus.ERROR: 'ERROR', DiagnosticStatus.STALE: 'STALE'}
 
 
 def wait_for_status(level, text, timeout=20.0):
-    """arc_logging's first status at `level` whose message contains `text`, or None."""
+    """arc_logging's first status at `level` whose message contains `text`."""
     rclpy.init()
     node = rclpy.create_node('arc_logging_test_diagnostics')
     found = []
@@ -18,10 +20,8 @@ def wait_for_status(level, text, timeout=20.0):
 
     node.create_subscription(DiagnosticArray, '/diagnostics', on_diagnostics, 10)
     try:
-        end = time.monotonic() + timeout
-        while not found and time.monotonic() < end:
-            rclpy.spin_once(node, timeout_sec=0.1)
-        return found[0] if found else None
+        return wait_until(lambda: found and found[0], timeout,
+                          f'{LEVELS[level]} on /diagnostics saying "{text}"', node=node)
     finally:
         node.destroy_node()
         rclpy.shutdown()
