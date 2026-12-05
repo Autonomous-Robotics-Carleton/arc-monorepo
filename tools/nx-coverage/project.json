@@ -1,0 +1,13 @@
+{
+  "name": "nx-coverage",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "check": {
+      "command": "node tools/nx-coverage/nx-coverage.mts",
+      "cache": false
+    },
+    "test": {
+      "command": "node --test tools/nx-coverage/nx-coverage.test.mts"
+    }
+  }
+}
