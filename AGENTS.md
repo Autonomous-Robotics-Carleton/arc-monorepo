@@ -31,6 +31,7 @@ Node 22 (`.nvmrc`); pnpm via `corepack enable`. It's an Nx workspace: run things
 pnpm install
 npx nx show projects                     # every project (docs, web, systems, ros, sync-mcu, …), car-config
 npx nx affected -t lint test check build # what CI runs, for your changes
+npx nx run-many -t pr-check              # the pull request checks, on your branch (tools/README.md)
 npx nx check systems                     # validate systems/ (links, IDs, ADRs, verification)
 npx nx test systems-model
 npx nx dev docs                          # http://localhost:3000

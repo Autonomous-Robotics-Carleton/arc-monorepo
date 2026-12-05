@@ -78,7 +78,7 @@ Never format `firmware/vesc/bldc/` (upstream VESC, ADR-0033) or generated code; 
 
 ## How PRs are accepted
 
-- CI passes.
+- CI passes. A red `pr-checks` job doesn't block the merge, but the PR fixes what it found or says why it's wrong.
 - A code owner approves (see [`.github/CODEOWNERS`](CODEOWNERS)): the software team for software paths; the systems lead for `systems/`, the safety code and everything else.
 - A change to a requirement, ICD or budget links the ADR or issue that justifies it.
 - A change to an ICD is approved by the owners on both sides of the interface.
