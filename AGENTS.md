@@ -38,7 +38,7 @@ npx nx dev docs                          # http://localhost:3000
 node tools/systems-ids.mts SYS-04 ADR-0012   # look up IDs (or a kind: RSK)
 ```
 
-Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses):
+Firmware and ROS are built in the dev container (`.devcontainer/`, ADR-0029: the supported path, and what CI uses). From the host, `tools/dev-container.sh` runs a command in the same image, mounted as CI mounts it: `tools/dev-container.sh npx nx test ros` (Linux or WSL; `pnpm install` first).
 
 ```bash
 npx nx build sync-mcu && npx nx test sync-mcu   # three boards in one build; twister on native_sim
@@ -57,6 +57,7 @@ Claude Code loads [arc-mode](.claude/skills/arc-mode/SKILL.md) into every sessio
 - **Prove it on the real surface**: the sim (`.claude/skills/verify-sim/`) or nx targets, against a run on the base commit. "It compiles" isn't done.
 - **Label claims** measured, sourced (with the file or link) or inferred.
 - **Never answer from memory.** Open the file, datasheet or page and cite it. A search result isn't a source until you've opened it, and with no source, give no figure. A hook reminds the agent after every web search (`tools/agents/after-search.mjs`).
+- **Firmware and ROS through Nx.** A hook denies a Bash command that runs `colcon build|test`, `west build|twister` or `twister`, also inside `docker run` or `docker exec`, and names the Nx target to run instead (`tools/agents/raw-runner-guard.mjs`).
 
 ## Rules for `systems/`
 
@@ -83,7 +84,7 @@ Gotchas:
 - **`ground-station/protocol.md` is the contract** between the page, `helper.py`, `server.py` and the bridge and car_link in `simulator/`. A message change updates both sides and that file in the same commit. Values in it are provisional (TBC) until the car's teleop receiver is recorded in `systems/` (ADR-0015).
 - **The heartbeat chain is a safety path** (SYS-04): page → helper every 50 ms, helper → car_link at 50 Hz only while the page's are fresh, car_link stops the car after 0.15 s without one. Don't add anything that sends heartbeats or teleop on its own, keeps them going while the page is hidden, or hides a stop from the operator.
 - **The page is one file, `ground-station/web/index.html`**: no build step and no external requests. Its look follows the ground station design system, summarised in `ground-station/README.md` ("The page"): tokens in `:root`, lowercase labels, colour only for state, free-floating panels registered in `PANELS`. The product name is `arc ground station`, lowercase.
-- Neither folder is an Nx project yet: no CI builds or tests them, so run them and their tests by hand (`ground-station/run.sh`, `simulator/run.sh`; the Tests sections of their READMEs).
+- Both are Nx projects with a test target, so CI runs their tests when they change: `npx nx test ground-station` (Python 3, in a `.venv` like `run.sh` makes) and `npx nx test simulator` (builds the sim image, needs Docker). Neither is built or run by CI: run them by hand (`ground-station/run.sh`, `simulator/run.sh`).
 
 ## Docs site
 

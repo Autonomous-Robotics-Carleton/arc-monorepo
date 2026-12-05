@@ -115,6 +115,33 @@ jobs:
           timeout: 60000 # 60 seconds
           customHeaders: '{"Authorization": "Bearer ${{ secrets.WATCHTOWER_TOKEN }}"}'
 
+  nx-coverage:
+    # Every PR: each test file must belong to an Nx project, or
+    # `nx affected -t test` never runs it (tools/README.md). A job of its own,
+    # so a failure here never hides the build and test results above.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Every test file is in an Nx project
+        run: npx nx run nx-coverage:check
+
   pr-checks:
     # Checks on what a pull request changes, each an Nx project under
     # tools/pr-checks/ with a pr-check target (tools/README.md#pr-checks). A job

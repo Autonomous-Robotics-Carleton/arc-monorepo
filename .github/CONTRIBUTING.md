@@ -40,7 +40,7 @@ npx nx check systems              # check links and IDs in systems/
 npx nx affected -t lint test check build   # what CI runs, for whatever you changed
 ```
 
-Firmware and ROS (`sync-mcu`, `vesc`, `ros`, `firmware-in-loop`) are built in the dev container (ADR-0029: the supported path, and what CI uses): see **Dev setup** in the handbook.
+Firmware and ROS (`sync-mcu`, `vesc`, `ros`, `firmware-in-loop`) are built in the dev container (ADR-0029: the supported path, and what CI uses): see **Dev setup** in the handbook. From a Linux or WSL host, `tools/dev-container.sh` runs one command in the same image CI uses: `tools/dev-container.sh npx nx test ros`.
 
 Using Claude Code? The repo loads its agent mode, [arc-mode](../.claude/skills/arc-mode/SKILL.md), into every session when you trust the folder. It works on its own; it also uses the [pstack](https://github.com/cursor/plugins) plugin's playbooks if you add it once per clone:
 
@@ -61,7 +61,7 @@ claude plugin install pstack@cursor-plugins --scope project
    ```
 
 4. **Stay current by rebasing**, not merging: `git fetch origin && git rebase origin/main`, then `git push --force-with-lease`.
-5. **Open a PR** and fill in the template. Run `npx nx affected -t lint test check build` first. A change to `systems/` also affects the firmware and ROS projects, so run it in the dev container, or on the host with `--exclude='tag:env:dev-container'`; CI runs both.
+5. **Open a PR** and fill in the template. Run `npx nx affected -t lint test check build` first. A change to `systems/` also affects the firmware and ROS projects, so run it in the dev container (from the host: `tools/dev-container.sh npx nx affected -t check build test --exclude='*,!tag:env:dev-container'`, CI's dev-container job), and on the host with `--exclude='tag:env:dev-container'`; CI runs both.
 
 ## Code style
 
