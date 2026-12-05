@@ -1,0 +1,13 @@
+{
+  "name": "vague-values",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "pr-check": {
+      "command": "node tools/pr-checks/vague-values/vague-values.mts",
+      "cache": false
+    },
+    "test": {
+      "command": "node --test tools/pr-checks/vague-values/vague-values.test.mts"
+    }
+  }
+}
