@@ -148,7 +148,7 @@ test('sessionContext: pstack not installed', (t) => {
   assert.match(context, /^arc-mode is loaded \(arc-monorepo SessionStart hook, source: startup\)/);
   assert.ok(
     context.includes(
-      'pstack: not installed. arc-mode works without it; to add it: claude plugin install pstack@cursor-plugins --scope project\n',
+      'pstack: not installed. arc-mode works without it; to add it: claude plugin install pstack@cursor-plugins --scope local\n',
     ),
   );
 });

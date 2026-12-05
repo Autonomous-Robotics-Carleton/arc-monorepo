@@ -42,10 +42,10 @@ npx nx affected -t lint test check build   # what CI runs, for whatever you chan
 
 Firmware and ROS (`sync-mcu`, `vesc`, `ros`, `firmware-in-loop`) are built in the dev container (ADR-0029: the supported path, and what CI uses): see **Dev setup** in the handbook.
 
-Using Claude Code? The repo loads its agent mode, [arc-mode](../.claude/skills/arc-mode/SKILL.md), into every session when you trust the folder. It works on its own; it also uses the [pstack](https://github.com/cursor/plugins) plugin's playbooks if you add it once per clone:
+Using Claude Code? The repo loads its agent mode, [arc-mode](../.claude/skills/arc-mode/SKILL.md), into every session when you trust the folder. It works on its own; it also uses the [pstack](https://github.com/cursor/plugins) plugin's playbooks if you add it once per clone (`--scope local` records it in your own, git-ignored `.claude/settings.local.json`, so your clone stays clean):
 
 ```bash
-claude plugin install pstack@cursor-plugins --scope project
+claude plugin install pstack@cursor-plugins --scope local
 ```
 
 ## Making a change
