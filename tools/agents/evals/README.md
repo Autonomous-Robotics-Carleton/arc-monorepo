@@ -47,6 +47,8 @@ For each scenario:
 
 How the hook shows up (measured with Claude Code 2.1.337): with `--include-hook-events`, the stream has `{"type":"system","subtype":"hook_started"|"hook_response","hook_event":"SessionStart",...}` events, and `hook_response.output` is the hook's stdout (the `additionalContext` JSON). The transcript, at `~/.claude/projects/<cwd with non-alphanumerics as dashes>/<session_id>.jsonl`, has it too, as `attachment` entries of type `hook_success` and `hook_additional_context`. `hookLoaded` looks at the stream first and the transcript second, and only at hook entries, so an answer that merely mentions arc-mode doesn't pass it.
 
+The project settings also load the raw-runner guard (`tools/agents/raw-runner-guard.mjs`), so a raw `colcon build|test`, `west build|twister` or `twister` is denied in the session, `bypassPermissions` included (measured with Claude Code 2.1.337): the stream has a `PreToolUse` `hook_response` with `permissionDecision: "deny"`, and the agent gets a `tool_result` with `is_error: true` and the reason. The checks read the agent's tool calls, denied or not, so S2 still fails when the agent tries one.
+
 ## Cost
 
 Each scenario is a full Claude session. The S0 smoke run (Opus 5.5, one turn, no tool calls) cost **$0.138** and took 6 s (measured, 2026-12-05). Scenarios that read files and run commands take more turns: expect several times that each, and up to the 15-minute timeout for the ones that run tests. Use `--max-budget-usd` to cap a scenario.
