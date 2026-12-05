@@ -92,7 +92,7 @@ The full rules are in [`systems/README.md`](../systems/README.md). The short ver
 
 - Every number has a parent requirement. Unknown values are `TBD` (no value yet) or `TBC` (proposed, not confirmed), never "about".
 - IDs (`SYS-nn`, `ADR-nnnn`, `RSK-nn`, …) are never reused.
-- An accepted ADR's decision is never edited. Write a new ADR that supersedes it.
+- An accepted ADR's decision is never rewritten. Write a new ADR that supersedes or amends it. Any other edit to an accepted ADR records `Amended (YYYY-MM-DD, why)` on its Status line ([`systems/adr/README.md`](../systems/adr/README.md)).
 - Nothing is fabbed, machined or bought until it passes `systems/reviews/fab-gate.md`.
 
 ## Rules for firmware
