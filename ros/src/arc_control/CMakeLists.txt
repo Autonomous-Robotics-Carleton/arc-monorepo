@@ -31,8 +31,9 @@ if(BUILD_TESTING)
   target_compile_options(test_arbiter PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all)
   target_link_options(test_arbiter PRIVATE -fsanitize=address,undefined)
   ament_target_dependencies(test_arbiter rclcpp arc_msgs)
-  # The node on a ROS graph
-  ament_add_gtest(test_control_node test/test_control_node.cpp TIMEOUT 120)
+  # The node on a ROS graph, a domain of its own (colcon tests packages in parallel)
+  find_package(ament_cmake_ros REQUIRED)
+  ament_add_ros_isolated_gtest(test_control_node test/test_control_node.cpp TIMEOUT 120)
   target_link_libraries(test_control_node arc_control_node)
 endif()
 
