@@ -34,4 +34,9 @@ done
 echo "firmware in the loop: no link within 15 s" >&2
 echo "--- firmware" >&2; tail -20 "$logs/firmware.log" >&2
 echo "--- ros" >&2; tail -20 "$logs/ros.log" >&2
+# 38 is ENOSYS: native_sim is 32-bit, and its socket calls go through
+# socketcall(2), which Docker 29.4.2's default seccomp profile blocks
+if grep -q "socket: 38" "$logs/firmware.log"; then
+  echo "socketcall(2) is blocked: Docker 29.4.2? Use another Docker version or --security-opt seccomp=unconfined (actions/runner-images#14790)" >&2
+fi
 exit 1
