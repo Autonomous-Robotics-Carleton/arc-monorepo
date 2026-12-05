@@ -1,6 +1,6 @@
 # tools
 
-Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22.18, which runs TypeScript directly): the `systems/` checker and ID lookup, interface code generation, VESC firmware vendoring, the firmware-in-the-loop test, the split check and the coding-agent setup.
+Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22.18, which runs TypeScript directly): the `systems/` checker and ID lookup, interface code generation, VESC firmware vendoring, the firmware-in-the-loop test, the split check, the Nx coverage check and the coding-agent setup.
 
 | Script | What |
 | --- | --- |
@@ -12,6 +12,7 @@ Developer scripts that don't run on the car (the `.mts` scripts need Node ≥ 22
 | `renode/` | Runs the sync MCU firmware's `nucleo_h723zg` build in Renode (#178): a NUCLEO-H723ZG platform, `nucleo_h723zg.repl`, and `nucleo_h723zg.resc` to load the ELF. Renode isn't in the dev container; findings in `systems/software/renode-investigation.md` |
 | `gen-interfaces.sh` | Generates code from the machine-readable ICDs: the sync-link MAVLink code from `systems/icd/sync-link.xml` (ADR-0031) and the command-bus CAN code from `systems/icd/can-command.dbc`, into the sync MCU firmware and (MAVLink only) the ROS car backend. Needs the dev container's pymavlink and cantools. `--check` is `nx check sync-mcu` and `nx check ros` |
 | `split-check/` | The split check (ADR-0047): fails if code above the split branches on which target it's on. `nx check split-check`, on every PR; [below](#split-check) |
+| `nx-coverage/` | The Nx coverage check: fails if a test file is outside every Nx project. `nx check nx-coverage`, on every PR; [below](#nx-coverage-check) |
 | `agents/` | The coding-agent setup (arc-mode): `after-search.mjs` reminds the agent after every web search that a result is a lead, not a source; `session-start.mjs` is the Claude Code SessionStart hook (plain JavaScript, so any Node the teammate has can run it) in `.claude/settings.json`, which loads `.claude/skills/arc-mode/SKILL.md` into every session; `check-agents.mts` checks the skills in `.claude/skills/` (Agent Skills frontmatter, relative links), the files `.claude/settings.json`'s hooks run, the `.gitignore` rules that keep personal `.claude/` files out of git, and the hook's output. `nx check agents`, `nx test agents` |
 
 ## Split check
@@ -34,3 +35,14 @@ Where target names are allowed is a list of path globs in `rules.mts` (`ALLOWED`
 **If it fails,** move the target-specific part below the split: into a board file, a device model, a target configuration or a backend, and let the code above it read a feature or a parameter instead of the target. A real exception that can't be fixed in the same change goes in `EXCEPTIONS` in `rules.mts`, with the follow-up issue that removes it; the check warns once an exception matches nothing.
 
 It's line-based, so it can miss a condition split over several lines or a target name held in a variable first; reviewers still check for those.
+
+## Nx coverage check
+
+CI runs tests through `nx affected -t test`, which runs only Nx projects' test targets: a test file outside every project never runs. `nx-coverage/nx-coverage.mts` fails when one is. A project is a folder with a `project.json` (the workspace has no Nx plugins). A test file is any file in a `test/` or `tests/` folder, or named `test_*.py`, `*_test.*`, `*.test.*` or `*.spec.*`. Tracked and new files count, ignored ones don't.
+
+```bash
+npx nx check nx-coverage   # every test file git knows
+npx nx test nx-coverage    # its own tests
+```
+
+**If it fails,** add a `project.json` with a `test` target to the folder that holds the tests (`ground-station/project.json` and `simulator/project.json` are small examples), and tag it `env:dev-container` if it needs the dev container's toolchains. CI runs it in its own job, `nx-coverage`.
