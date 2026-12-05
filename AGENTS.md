@@ -29,7 +29,7 @@ Node 22 (`.nvmrc`); pnpm via `corepack enable`. It's an Nx workspace: run things
 
 ```bash
 pnpm install
-npx nx show projects                     # docs, web, systems, systems-model, sync-mcu, vesc, ros, firmware-in-loop, altium-sync, car-config
+npx nx show projects                     # every project (docs, web, systems, ros, sync-mcu, …), car-config
 npx nx affected -t lint test check build # what CI runs, for your changes
 npx nx check systems                     # validate systems/ (links, IDs, ADRs, verification)
 npx nx test systems-model
@@ -46,6 +46,15 @@ npx nx build ros && npx nx test ros             # colcon; launch tests per backe
 npx nx test firmware-in-loop                    # native_sim firmware and ROS link up over UDP
 tools/gen-interfaces.sh                         # regenerate code from systems/icd/ (--check in CI)
 ```
+
+## How agents work here
+
+Claude Code loads [arc-mode](.claude/skills/arc-mode/SKILL.md) into every session (a SessionStart hook in `.claude/settings.json`). Its core, for any agent:
+
+- **Talk before you act.** A question, "look into" or "dont change anything yet" means investigate and propose, with no edits. After an explicit go, finish the reversible work without stalling.
+- **Even after go, stop and ask before** an engineering or product decision (record an open question instead), a change to a safety function (it needs its own tests and a second reviewer), touching `firmware/vesc/bldc/` USB, CAN or upload code, any outbound message (issues, comments, review requests), a merge (people merge, once) and anything irreversible.
+- **Prove it on the real surface**: the sim (`.claude/skills/verify-sim/`) or nx targets, against a run on the base commit. "It compiles" isn't done.
+- **Label claims** measured, sourced (with the file or link) or inferred.
 
 ## Rules for `systems/`
 
