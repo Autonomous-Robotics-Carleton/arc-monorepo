@@ -57,7 +57,7 @@ Assumes 4S, about 50,000 rpm loaded and a 100 mm tyre (ADR-0040); a worn tyre is
 
 **Motor control:** four off-the-shelf A50S V2.3c controllers (35.5 × 21 × 13.8 mm, VESC firmware) on the lower deck, running our build of the vendored VESC firmware (ADR-0033, ADR-0034).
 
-- Commands arrive over one classic CAN bus (1 Mbit/s, ADR-0009) using the stock VESC path.
+- Commands arrive over one classic CAN bus (1 Mbit/s TBC, ADR-0009) using the stock VESC path.
 - Full timestamped telemetry at ≥1 kHz uses four independent **2 Mbit/s 8N1 UARTs** from the A50S controllers to the H723 (ADR-0034). Firmware endpoints, clock alignment and loaded harness margins remain unqualified; see the [UART ICD](icd/controller-telemetry.md) and [readiness review](reviews/a50s-uart-readiness.md).
 - A maximum-eRPM limit in each controller keeps the motors in the range where its control loop is stable.
 - Each corner sends its motor phases and Hall sensor cable to the deck (ICD-corner-connector rev F).
